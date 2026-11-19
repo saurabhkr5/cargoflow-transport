@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from sqlalchemy.orm import Session
-from app.models import User, Customer, CustomerAddress, Vehicle, Booking, Bill, Payment, DispatchRunsheet, RunsheetItem, AuditLog
+from app.models import User, Customer, CustomerAddress, Vehicle, Booking, Bill, Payment, DispatchRunsheet, RunsheetItem, AuditLog, GoodItemMaster
 from app.core.security import get_password_hash
 
 def seed_initial_data(db: Session):
@@ -39,6 +39,15 @@ def seed_initial_data(db: Session):
     v2 = Vehicle(vehicle_number="MH-04-KF-1029", vehicle_type="Eicher Pro 17ft", driver_name="Gurmeet Singh", driver_mobile="9811447788")
     v3 = Vehicle(vehicle_number="MH-04-BB-5620", vehicle_type="Mahindra Bolero Maxi", driver_name="Santosh Patil", driver_mobile="9766554433")
     db.add_all([v1, v2, v3])
+    db.flush()
+
+    # 2b. Default Goods Master
+    g1 = GoodItemMaster(item_name="Grocery & FMCG", package_type="Carton", default_rate=Decimal("120.00"), description="Packaged food, oils, snacks")
+    g2 = GoodItemMaster(item_name="Hardware & Spares", package_type="Box", default_rate=Decimal("250.00"), description="GI fittings, tools, parts")
+    g3 = GoodItemMaster(item_name="Textile & Garments", package_type="Bale", default_rate=Decimal("350.00"), description="Cloth bundles and apparel")
+    g4 = GoodItemMaster(item_name="Medicines & Pharma", package_type="Carton", default_rate=Decimal("200.00"), description="Pharmaceutical supplies")
+    g5 = GoodItemMaster(item_name="Rice & Grain Bags", package_type="Bag", default_rate=Decimal("100.00"), description="50kg grain bags")
+    db.add_all([g1, g2, g3, g4, g5])
     db.flush()
 
     # 3. Customers

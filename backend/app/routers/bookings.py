@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
 
@@ -11,13 +11,55 @@ router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
 def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)):
     customer = db.get(models.Customer, payload.booking_party_id)
     if not customer:
-        raise HTTPException(404, "Booking customer not found")
+        raise HTTPException(404, "Booking party / customer not found")
         
     count = db.query(models.Booking).count() + 1
     booking_no = f"BK-{date.today().year}-{count:06d}"
     bill_no = f"CF-{date.today().year}-{count:06d}"
     
-    # Financial breakdown calculations if not explicitly set
+    # Process multiple items if provided
+    items_to_create = []
+    total_qty = 0
+    total_wt = Decimal("0.00")
+    goods_summary_parts = []
+    
+    if payload.items:
+        for it in payload.items:
+            total_qty += it.quantity
+            if it.weight_kg:
+                total_wt += it.weight_kg
+            goods_summary_parts.append(f"{it.quantity} {it.package_type} {it.goods_name}")
+            
+            items_to_create.append(
+                models.BookingItem(
+                    goods_name=it.goods_name.strip(),
+                    package_type=it.package_type,
+                    quantity=it.quantity,
+                    weight_kg=it.weight_kg,
+                    item_rate=it.item_rate,
+                    total_amount=it.total_amount if it.total_amount > 0 else (it.item_rate * it.quantity),
+                    description=it.description
+                )
+            )
+            
+            # Auto-save common good to master library for future reuse
+            existing_good = db.query(models.GoodItemMaster).filter(
+                models.GoodItemMaster.item_name.ilike(it.goods_name.strip())
+            ).first()
+            if not existing_good:
+                db.add(models.GoodItemMaster(
+                    item_name=it.goods_name.strip(),
+                    package_type=it.package_type,
+                    default_rate=it.item_rate
+                ))
+                
+        summary_desc = ", ".join(goods_summary_parts)
+    else:
+        summary_desc = payload.goods_description or "General Transport Cargo"
+        total_qty = payload.quantity or 1
+        total_wt = payload.weight_kg or Decimal("0.00")
+
+    # Financial charges breakdown
     basic = payload.basic_freight if payload.basic_freight > 0 else payload.freight * Decimal("0.85")
     loading = payload.loading_charges if payload.loading_charges > 0 else payload.freight * Decimal("0.10")
     delivery = payload.delivery_charges if payload.delivery_charges > 0 else payload.freight * Decimal("0.05")
@@ -33,9 +75,9 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
         delivery_address=payload.delivery_address.strip(),
         destination_city=payload.destination_city.strip(),
         delivery_area=payload.delivery_area.strip(),
-        goods_description=payload.goods_description.strip(),
-        quantity=payload.quantity,
-        weight_kg=payload.weight_kg,
+        goods_description=summary_desc[:300],
+        quantity=total_qty,
+        weight_kg=payload.weight_kg if payload.weight_kg is not None else (total_wt if total_wt > 0 else Decimal("0.00")),
         basic_freight=basic,
         loading_charges=loading,
         delivery_charges=delivery,
@@ -44,10 +86,11 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
         payer_name=payload.payer_name.strip(),
         status="In Warehouse"
     )
+    booking.items = items_to_create
     db.add(booking)
     db.flush()
     
-    # Auto-create Bill
+    # Auto-generate Bill
     bill = models.Bill(
         bill_number=bill_no,
         booking_id=booking.id,
@@ -61,7 +104,6 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
     db.add(bill)
     db.flush()
     
-    # If Paid at booking, record initial payment
     if payload.payment_terms == "Paid":
         pm = models.Payment(
             bill_id=bill.id,
@@ -71,18 +113,17 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
             notes="Collected at origin booking counter",
             cash_submitted=True,
             cash_verified=True,
-            verified_by="Origin System"
+            verified_by="Origin Counter"
         )
         db.add(pm)
         bill.paid_amount = payload.freight
     
-    # Audit log
     audit = models.AuditLog(
         entity_type="Booking",
         entity_id=booking_no,
         action="CREATED",
         user_name="Booking Clerk",
-        details=f"Consignment booked. Bill: {bill_no}, Freight: ₹{payload.freight}, Terms: {payload.payment_terms}, Consignee: {payload.receiver_name}"
+        details=f"Consignment booked: {summary_desc}. Bill: {bill_no}, Freight: ₹{payload.freight}, Terms: {payload.payment_terms}, Consignee: {payload.receiver_name}"
     )
     db.add(audit)
     
@@ -92,9 +133,13 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
         "booking_number": booking_no,
         "bill_id": bill.id,
         "bill_number": bill_no,
-        "message": "Consignment note and transport bill generated successfully"
+        "total_packages": total_qty,
+        "total_amount": float(payload.freight),
+        "message": "Booking and bill created successfully"
     }
 
 @router.get("", response_model=list[schemas.BookingOut])
 def list_bookings(db: Session = Depends(get_db)):
-    return db.query(models.Booking).order_by(models.Booking.created_at.desc()).limit(100).all()
+    return db.query(models.Booking).options(
+        joinedload(models.Booking.items)
+    ).order_by(models.Booking.created_at.desc()).limit(100).all()

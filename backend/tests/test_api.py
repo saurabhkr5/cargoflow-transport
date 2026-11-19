@@ -188,3 +188,61 @@ def test_audit_logs(client):
     logs = r.json()
     assert len(logs) > 0
     assert "action" in logs[0]
+
+def test_multi_goods_booking_and_goods_catalog(client):
+    # Test goods library endpoint
+    r_goods = client.get("/api/goods")
+    assert r_goods.status_code == 200
+    assert isinstance(r_goods.json(), list)
+
+    # Get a customer
+    customers = client.get("/api/customers").json()
+    cus_id = customers[0]["id"]
+
+    # Multi-goods booking with optional weight
+    payload = {
+        "booking_party_id": cus_id,
+        "sender_name": "Multi Goods Merchant",
+        "receiver_name": "General Provision Store",
+        "delivery_address": "Shop 99, Market Yard",
+        "destination_city": "Mumbai",
+        "delivery_area": "Vashi",
+        "items": [
+            {
+                "goods_name": "Biscuits Cartons",
+                "package_type": "Carton",
+                "quantity": 10,
+                "item_rate": 100.0,
+                "total_amount": 1000.0
+            },
+            {
+                "goods_name": "Cooking Oil Cans",
+                "package_type": "Drum",
+                "quantity": 5,
+                "item_rate": 200.0,
+                "total_amount": 1000.0
+            }
+        ],
+        "weight_kg": None, # Weight is optional
+        "basic_freight": 2000.0,
+        "loading_charges": 150.0,
+        "delivery_charges": 50.0,
+        "freight": 2200.0,
+        "payment_terms": "To Pay",
+        "payer_name": "General Provision Store"
+    }
+    r = client.post("/api/bookings", json=payload)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["total_packages"] == 15
+    assert data["total_amount"] == 2200.0
+
+def test_report_insights(client):
+    r = client.get("/api/reports/insights")
+    assert r.status_code == 200
+    data = r.json()
+    assert "daily_revenue" in data
+    assert "payment_methods" in data
+    assert "top_areas" in data
+    assert "key_insights" in data
+    assert len(data["key_insights"]) >= 1

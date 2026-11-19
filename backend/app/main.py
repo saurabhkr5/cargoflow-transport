@@ -21,7 +21,8 @@ from app.routers import (
     returns,
     payments,
     reports,
-    audit
+    audit,
+    goods
 )
 
 logger = logging.getLogger("cargoflow")
@@ -66,6 +67,7 @@ app.include_router(returns.router)
 app.include_router(payments.router)
 app.include_router(reports.router)
 app.include_router(audit.router)
+app.include_router(goods.router)
 
 @app.get("/api/health", tags=["Health"])
 def health():

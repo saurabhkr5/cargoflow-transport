@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 
 # --- Address Schemas ---
 class AddressIn(BaseModel):
@@ -27,15 +27,6 @@ class CustomerCreate(BaseModel):
     notes: Optional[str] = None
     addresses: List[AddressIn] = []
 
-class CustomerUpdate(BaseModel):
-    name: Optional[str] = None
-    customer_type: Optional[str] = None
-    mobile: Optional[str] = None
-    email: Optional[EmailStr] = None
-    gst_number: Optional[str] = None
-    credit_limit: Optional[Decimal] = None
-    notes: Optional[str] = None
-
 class CustomerOut(BaseModel):
     id: int
     customer_code: str
@@ -48,6 +39,31 @@ class CustomerOut(BaseModel):
     notes: Optional[str] = None
     created_at: datetime
     addresses: List[AddressOut] = []
+    model_config = ConfigDict(from_attributes=True)
+
+# --- Goods Master (Saved Library) Schemas ---
+class GoodMasterIn(BaseModel):
+    item_name: str
+    package_type: str = "Carton"
+    default_rate: Decimal = Decimal("0.00")
+    description: Optional[str] = None
+
+class GoodMasterOut(GoodMasterIn):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+# --- Booking Line Items ---
+class BookingItemIn(BaseModel):
+    goods_name: str
+    package_type: str = "Carton"
+    quantity: int = Field(ge=1, default=1)
+    weight_kg: Optional[Decimal] = None # Optional
+    item_rate: Decimal = Decimal("0.00")
+    total_amount: Decimal = Decimal("0.00")
+    description: Optional[str] = None
+
+class BookingItemOut(BookingItemIn):
+    id: int
     model_config = ConfigDict(from_attributes=True)
 
 # --- Vehicle Schemas ---
@@ -72,17 +88,20 @@ class BookingCreate(BaseModel):
     delivery_address: str
     destination_city: str
     delivery_area: str
-    goods_description: str
-    quantity: int = Field(ge=1, default=1)
-    weight_kg: Decimal = Field(ge=0, default=Decimal("0.00"))
+    goods_description: Optional[str] = None
+    quantity: Optional[int] = None
+    weight_kg: Optional[Decimal] = None # Optional
     
-    # Financials
+    # Line items
+    items: List[BookingItemIn] = []
+    
+    # Financials (Auto-calculated)
     basic_freight: Decimal = Field(ge=0, default=Decimal("0.00"))
     loading_charges: Decimal = Field(ge=0, default=Decimal("0.00"))
     delivery_charges: Decimal = Field(ge=0, default=Decimal("0.00"))
     freight: Decimal = Field(gt=0)
     
-    payment_terms: str = "To Pay" # To Pay, Paid, Corporate Account
+    payment_terms: str = "To Pay"
     payer_name: str
 
 class BookingOut(BaseModel):
@@ -98,7 +117,7 @@ class BookingOut(BaseModel):
     delivery_area: str
     goods_description: str
     quantity: int
-    weight_kg: Decimal
+    weight_kg: Optional[Decimal] = None
     basic_freight: Decimal
     loading_charges: Decimal
     delivery_charges: Decimal
@@ -107,6 +126,7 @@ class BookingOut(BaseModel):
     payer_name: str
     status: str
     created_at: datetime
+    items: List[BookingItemOut] = []
     model_config = ConfigDict(from_attributes=True)
 
 # --- Payment Schemas ---
@@ -154,13 +174,14 @@ class BillOut(BaseModel):
     city: str
     goods_description: str
     quantity: int
-    weight_kg: Decimal
+    weight_kg: Optional[Decimal] = None
     payment_terms: str
     payer_name: str
     pod_received_at: Optional[datetime] = None
     pod_receiver_name: Optional[str] = None
     pod_remarks: Optional[str] = None
     created_at: datetime
+    items: List[BookingItemOut] = []
     model_config = ConfigDict(from_attributes=True)
 
 class BillStatusUpdate(BaseModel):
@@ -212,7 +233,7 @@ class RunsheetOut(BaseModel):
 
 class RunsheetDeliveryUpdate(BaseModel):
     bill_id: int
-    delivery_status: str # Delivered, Delivery Failed
+    delivery_status: str
     pod_collected: bool = True
     receiver_name: Optional[str] = None
     remarks: Optional[str] = None
@@ -274,6 +295,12 @@ class OutstandingAging(BaseModel):
     days_16_30: Decimal
     days_30_plus: Decimal
     total: Decimal
+
+class ReportInsights(BaseModel):
+    daily_revenue: List[Dict[str, Any]]
+    payment_methods: List[Dict[str, Any]]
+    top_areas: List[Dict[str, Any]]
+    key_insights: List[str]
 
 # --- Audit Log Schemas ---
 class AuditLogOut(BaseModel):

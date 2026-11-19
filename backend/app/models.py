@@ -10,7 +10,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[str] = mapped_column(String(40), default="booking_clerk") # admin, branch_manager, booking_clerk, dispatcher, cashier, driver
+    role: Mapped[str] = mapped_column(String(40), default="booking_clerk")
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
@@ -24,7 +24,7 @@ class Customer(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_code: Mapped[str] = mapped_column(String(30), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(180), index=True)
-    customer_type: Mapped[str] = mapped_column(String(30), default="Shop") # Shop, Individual, Company, Corporate
+    customer_type: Mapped[str] = mapped_column(String(30), default="Shop")
     mobile: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     gst_number: Mapped[str | None] = mapped_column(String(30), nullable=True)
@@ -57,6 +57,30 @@ class Vehicle(Base):
     driver_mobile: Mapped[str] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
+# Master Goods Library for one-click reuse
+class GoodItemMaster(Base):
+    __tablename__ = "goods_master"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_name: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    package_type: Mapped[str] = mapped_column(String(40), default="Carton") # Carton, Bag, Box, Bundle, Drum, Case
+    default_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    description: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class BookingItem(Base):
+    __tablename__ = "booking_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"))
+    goods_name: Mapped[str] = mapped_column(String(120))
+    package_type: Mapped[str] = mapped_column(String(40), default="Carton")
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    weight_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    item_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    description: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    
+    booking: Mapped["Booking"] = relationship(back_populates="items")
+
 class Booking(Base):
     __tablename__ = "bookings"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -70,9 +94,10 @@ class Booking(Base):
     delivery_address: Mapped[str] = mapped_column(String(300))
     destination_city: Mapped[str] = mapped_column(String(100))
     delivery_area: Mapped[str] = mapped_column(String(100))
+    
     goods_description: Mapped[str] = mapped_column(String(300))
     quantity: Mapped[int] = mapped_column(Integer, default=1)
-    weight_kg: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    weight_kg: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True, default=None) # Optional
     
     # Financial breakdown
     basic_freight: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"))
@@ -80,13 +105,14 @@ class Booking(Base):
     delivery_charges: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"))
     freight: Mapped[Decimal] = mapped_column(Numeric(12, 2)) # Grand total
     
-    payment_terms: Mapped[str] = mapped_column(String(30), default="To Pay") # To Pay, Paid, Corporate Account (TBB)
+    payment_terms: Mapped[str] = mapped_column(String(30), default="To Pay")
     payer_name: Mapped[str] = mapped_column(String(180))
-    status: Mapped[str] = mapped_column(String(40), default="In Warehouse") # In Warehouse, Dispatched, Delivered, Cancelled
+    status: Mapped[str] = mapped_column(String(40), default="In Warehouse")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     customer: Mapped[Customer] = relationship(back_populates="bookings")
     bill: Mapped["Bill"] = relationship(back_populates="booking", uselist=False, cascade="all, delete-orphan")
+    items: Mapped[list["BookingItem"]] = relationship(back_populates="booking", cascade="all, delete-orphan")
 
 class Bill(Base):
     __tablename__ = "bills"
@@ -96,12 +122,12 @@ class Bill(Base):
     total_freight: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     paid_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"))
     
-    payment_status: Mapped[str] = mapped_column(String(30), default="Unpaid") # Unpaid, Partially Paid, Fully Paid
-    delivery_status: Mapped[str] = mapped_column(String(40), default="In Warehouse") # In Warehouse, Dispatched, Delivered, Delivery Failed
-    bill_return_status: Mapped[str] = mapped_column(String(40), default="In Office") # In Office, With Driver, Returned (POD Verified), Disputed
-    lifecycle_status: Mapped[str] = mapped_column(String(30), default="Active") # Active, Closed, Cancelled
+    payment_status: Mapped[str] = mapped_column(String(30), default="Unpaid")
+    delivery_status: Mapped[str] = mapped_column(String(40), default="In Warehouse")
+    bill_return_status: Mapped[str] = mapped_column(String(40), default="In Office")
+    lifecycle_status: Mapped[str] = mapped_column(String(30), default="Active")
     
-    # POD (Proof of Delivery) Details
+    # POD Details
     pod_received_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     pod_receiver_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     pod_remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -121,7 +147,7 @@ class DispatchRunsheet(Base):
     driver_name: Mapped[str] = mapped_column(String(120))
     driver_mobile: Mapped[str] = mapped_column(String(20))
     route_area: Mapped[str] = mapped_column(String(100))
-    status: Mapped[str] = mapped_column(String(30), default="Dispatched") # Staged, Dispatched, Completed
+    status: Mapped[str] = mapped_column(String(30), default="Dispatched")
     dispatched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
@@ -134,7 +160,7 @@ class RunsheetItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     runsheet_id: Mapped[int] = mapped_column(ForeignKey("dispatch_runsheets.id", ondelete="CASCADE"))
     bill_id: Mapped[int] = mapped_column(ForeignKey("bills.id"))
-    delivery_status: Mapped[str] = mapped_column(String(40), default="Out for Delivery") # Out for Delivery, Delivered, Undelivered
+    delivery_status: Mapped[str] = mapped_column(String(40), default="Out for Delivery")
     pod_collected: Mapped[bool] = mapped_column(Boolean, default=False)
     remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
     
@@ -146,13 +172,12 @@ class Payment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     bill_id: Mapped[int] = mapped_column(ForeignKey("bills.id"))
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    payment_method: Mapped[str] = mapped_column(String(30), default="Cash") # Cash, UPI, Bank Transfer, Cheque
+    payment_method: Mapped[str] = mapped_column(String(30), default="Cash")
     transaction_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
     collected_by: Mapped[str] = mapped_column(String(120))
     collected_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     
-    # Financial Verification Controls
     cash_submitted: Mapped[bool] = mapped_column(Boolean, default=False)
     cash_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     verified_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
@@ -163,9 +188,9 @@ class Payment(Base):
 class AuditLog(Base):
     __tablename__ = "audit_logs"
     id: Mapped[int] = mapped_column(primary_key=True)
-    entity_type: Mapped[str] = mapped_column(String(40), index=True) # Booking, Bill, Dispatch, Payment, Customer
+    entity_type: Mapped[str] = mapped_column(String(40), index=True)
     entity_id: Mapped[str] = mapped_column(String(60), index=True)
-    action: Mapped[str] = mapped_column(String(60)) # CREATED, STATUS_CHANGED, DISPATCHED, POD_RECONCILED, PAYMENT_RECEIVED, CASH_VERIFIED
+    action: Mapped[str] = mapped_column(String(60))
     user_name: Mapped[str] = mapped_column(String(120))
     details: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

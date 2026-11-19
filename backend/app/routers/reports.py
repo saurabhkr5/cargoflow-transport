@@ -25,7 +25,6 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
     
     unreturned = sum(1 for b in bills if b.bill_return_status in ["With Driver", "Not Dispatched", "In Office"] and b.delivery_status != "Delivered")
     
-    # Cash pending cashier verification
     pending_cash = db.query(func.coalesce(func.sum(models.Payment.amount), Decimal("0"))).filter(
         models.Payment.payment_method == "Cash",
         models.Payment.cash_verified == False
@@ -45,6 +44,80 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
         "delivered_bills": delivered,
         "unreturned_bills": unreturned,
         "pending_cash_verification": pending_cash
+    }
+
+@router.get("/insights", response_model=schemas.ReportInsights)
+def get_insights(db: Session = Depends(get_db)):
+    bills = db.query(models.Bill).options(
+        joinedload(models.Bill.booking),
+        joinedload(models.Bill.payments)
+    ).all()
+    payments = db.query(models.Payment).all()
+
+    # 1. Daily revenue trend (past 7 days)
+    today = date.today()
+    day_map = {}
+    for i in range(6, -1, -1):
+        d_str = (today - timedelta(days=i)).strftime("%d %b")
+        day_map[d_str] = {"day": d_str, "billed": 0.0, "collected": 0.0}
+
+    for b in bills:
+        b_day = b.created_at.date().strftime("%d %b")
+        if b_day in day_map:
+            day_map[b_day]["billed"] += float(b.total_freight)
+
+    for p in payments:
+        p_day = p.collected_at.date().strftime("%d %b")
+        if p_day in day_map:
+            day_map[p_day]["collected"] += float(p.amount)
+
+    daily_trend = list(day_map.values())
+
+    # 2. Payment methods split
+    method_counts = {}
+    for p in payments:
+        m = p.payment_method or "Cash"
+        method_counts[m] = method_counts.get(m, 0.0) + float(p.amount)
+    
+    total_col = sum(method_counts.values()) or 1.0
+    payment_methods = [
+        {"method": k, "amount": v, "percentage": round((v / total_col) * 100, 1)}
+        for k, v in method_counts.items()
+    ]
+    if not payment_methods:
+        payment_methods = [{"method": "Cash", "amount": 0.0, "percentage": 100.0}]
+
+    # 3. Top areas
+    area_dict = {}
+    for b in bills:
+        a = b.booking.delivery_area
+        area_dict[a] = area_dict.get(a, 0) + 1
+    top_areas = [
+        {"area": k, "count": v}
+        for k, v in sorted(area_dict.items(), key=lambda x: x[1], reverse=True)[:5]
+    ]
+
+    # 4. Plain-English Business Insights
+    total_freight = sum((b.total_freight for b in bills), Decimal("0"))
+    total_collected = sum((p.amount for p in payments), Decimal("0"))
+    unpaid_count = sum(1 for b in bills if b.payment_status == "Unpaid")
+    top_area_name = top_areas[0]["area"] if top_areas else "Local"
+    
+    insights = []
+    if total_freight > 0:
+        recovery_pct = round(float(total_collected / total_freight) * 100, 1)
+        insights.append(f"Money Recovery Rate: You have collected {recovery_pct}% of total billed transport charges.")
+    if unpaid_count > 0:
+        insights.append(f"Pending Collections: {unpaid_count} transport bills are currently awaiting payment.")
+    if top_area_name:
+        insights.append(f"Busiest Route: {top_area_name} is your highest volume delivery area.")
+    insights.append("Cash Settlement: Ensure drivers deposit daily delivery cash with the cashier before evening closing.")
+
+    return {
+        "daily_revenue": daily_trend,
+        "payment_methods": payment_methods,
+        "top_areas": top_areas,
+        "key_insights": insights
     }
 
 @router.get("/aging", response_model=schemas.OutstandingAging)

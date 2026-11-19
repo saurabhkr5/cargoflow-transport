@@ -155,8 +155,8 @@ def create_lr_pdf(booking, bill, customer) -> bytes:
             [
                 Paragraph(f"{booking.quantity} Nos", body_style),
                 Paragraph(booking.goods_description, body_style),
-                Paragraph(f"{float(booking.weight_kg):.2f}", body_style),
-                Paragraph("Basic Freight<br/>Loading / Hamali<br/>Door Delivery Fee", body_style),
+                Paragraph(f"{float(booking.weight_kg):.2f}" if booking.weight_kg else "As Charged", body_style),
+                Paragraph("Basic Charge<br/>Loading / Hamali<br/>Delivery Fee", body_style),
                 Paragraph(
                     f"₹ {float(booking.basic_freight):,.2f}<br/>"
                     f"₹ {float(booking.loading_charges):,.2f}<br/>"
@@ -167,8 +167,8 @@ def create_lr_pdf(booking, bill, customer) -> bytes:
             [
                 Paragraph("<b>TOTALS</b>", bold_style),
                 Paragraph("", body_style),
-                Paragraph(f"<b>{float(booking.weight_kg):.2f} KG</b>", bold_style),
-                Paragraph("<b>GRAND TOTAL FREIGHT</b>", bold_style),
+                Paragraph(f"<b>{float(booking.weight_kg):.2f} KG</b>" if booking.weight_kg else "<b>—</b>", bold_style),
+                Paragraph("<b>TOTAL AMOUNT (INR)</b>", bold_style),
                 Paragraph(f"<b>₹ {float(bill.total_freight):,.2f}</b>", ParagraphStyle('TotCol', parent=bold_style, alignment=2, textColor=colors.HexColor('#1e40af')))
             ]
         ]
