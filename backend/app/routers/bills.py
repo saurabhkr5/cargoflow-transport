@@ -1,0 +1,190 @@
+from decimal import Decimal
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import or_
+from app.database import get_db
+from app import models, schemas
+from app.services.pdf_generator import create_lr_pdf
+
+router = APIRouter(prefix="/api/bills", tags=["Bills & LR"])
+
+@router.get("", response_model=list[schemas.BillOut])
+def list_bills(
+    q: str = "",
+    status: str | None = None,
+    delivery_status: str | None = None,
+    return_status: str | None = None,
+    db: Session = Depends(get_db)
+):
+    query = db.query(models.Bill).join(models.Booking).options(
+        joinedload(models.Bill.booking),
+        joinedload(models.Bill.payments)
+    )
+    
+    if q.strip():
+        like = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                models.Bill.bill_number.ilike(like),
+                models.Booking.booking_number.ilike(like),
+                models.Booking.receiver_name.ilike(like),
+                models.Booking.sender_name.ilike(like),
+                models.Booking.delivery_area.ilike(like),
+                models.Booking.destination_city.ilike(like)
+            )
+        )
+    if status:
+        query = query.filter(models.Bill.payment_status == status)
+    if delivery_status:
+        query = query.filter(models.Bill.delivery_status == delivery_status)
+    if return_status:
+        query = query.filter(models.Bill.bill_return_status == return_status)
+        
+    bills = query.order_by(models.Bill.created_at.desc()).limit(200).all()
+    
+    result = []
+    for b in bills:
+        paid = sum((p.amount for p in b.payments), Decimal("0"))
+        outstanding = b.total_freight - paid
+        result.append({
+            "id": b.id,
+            "bill_number": b.bill_number,
+            "booking_id": b.booking_id,
+            "total_freight": b.total_freight,
+            "paid": paid,
+            "outstanding": outstanding,
+            "payment_status": b.payment_status,
+            "delivery_status": b.delivery_status,
+            "bill_return_status": b.bill_return_status,
+            "lifecycle_status": b.lifecycle_status,
+            "receiver": b.booking.receiver_name,
+            "sender": b.booking.sender_name,
+            "area": b.booking.delivery_area,
+            "city": b.booking.destination_city,
+            "goods_description": b.booking.goods_description,
+            "quantity": b.booking.quantity,
+            "weight_kg": b.booking.weight_kg,
+            "payment_terms": b.booking.payment_terms,
+            "payer_name": b.booking.payer_name,
+            "pod_received_at": b.pod_received_at,
+            "pod_receiver_name": b.pod_receiver_name,
+            "pod_remarks": b.pod_remarks,
+            "created_at": b.created_at
+        })
+    return result
+
+@router.get("/{bill_number}")
+def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
+    bill = db.query(models.Bill).options(
+        joinedload(models.Bill.booking),
+        joinedload(models.Bill.payments)
+    ).filter(models.Bill.bill_number == bill_number).first()
+    
+    if not bill:
+        raise HTTPException(404, "Bill not found")
+        
+    customer = db.get(models.Customer, bill.booking.booking_party_id)
+    paid = sum((p.amount for p in bill.payments), Decimal("0"))
+    
+    return {
+        "id": bill.id,
+        "bill_number": bill.bill_number,
+        "booking": {
+            "booking_number": bill.booking.booking_number,
+            "booking_date": bill.booking.booking_date,
+            "sender_name": bill.booking.sender_name,
+            "receiver_name": bill.booking.receiver_name,
+            "receiver_mobile": bill.booking.receiver_mobile,
+            "delivery_address": bill.booking.delivery_address,
+            "destination_city": bill.booking.destination_city,
+            "delivery_area": bill.booking.delivery_area,
+            "goods_description": bill.booking.goods_description,
+            "quantity": bill.booking.quantity,
+            "weight_kg": float(bill.booking.weight_kg),
+            "basic_freight": float(bill.booking.basic_freight),
+            "loading_charges": float(bill.booking.loading_charges),
+            "delivery_charges": float(bill.booking.delivery_charges),
+            "freight": float(bill.booking.freight),
+            "payment_terms": bill.booking.payment_terms,
+            "payer_name": bill.booking.payer_name,
+        },
+        "customer": {
+            "customer_code": customer.customer_code if customer else "N/A",
+            "name": customer.name if customer else "N/A",
+            "mobile": customer.mobile if customer else "N/A"
+        },
+        "total_freight": float(bill.total_freight),
+        "paid": float(paid),
+        "outstanding": float(bill.total_freight - paid),
+        "payment_status": bill.payment_status,
+        "delivery_status": bill.delivery_status,
+        "bill_return_status": bill.bill_return_status,
+        "lifecycle_status": bill.lifecycle_status,
+        "pod_receiver_name": bill.pod_receiver_name,
+        "pod_received_at": bill.pod_received_at.isoformat() if bill.pod_received_at else None,
+        "pod_remarks": bill.pod_remarks,
+        "payments": [
+            {
+                "id": p.id,
+                "amount": float(p.amount),
+                "payment_method": p.payment_method,
+                "transaction_ref": p.transaction_ref,
+                "collected_by": p.collected_by,
+                "collected_at": p.collected_at.isoformat(),
+                "cash_verified": p.cash_verified,
+                "verified_by": p.verified_by,
+                "notes": p.notes
+            } for p in bill.payments
+        ],
+        "created_at": bill.created_at.isoformat()
+    }
+
+@router.get("/{bill_number}/pdf")
+def download_bill_pdf(bill_number: str, db: Session = Depends(get_db)):
+    bill = db.query(models.Bill).options(joinedload(models.Bill.booking)).filter(models.Bill.bill_number == bill_number).first()
+    if not bill:
+        raise HTTPException(404, "Bill not found")
+        
+    customer = db.get(models.Customer, bill.booking.booking_party_id)
+    pdf_bytes = create_lr_pdf(bill.booking, bill, customer)
+    
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"inline; filename=LR_{bill.bill_number}.pdf"
+        }
+    )
+
+@router.patch("/{bill_number}/status")
+def update_bill_status(bill_number: str, payload: schemas.BillStatusUpdate, db: Session = Depends(get_db)):
+    bill = db.query(models.Bill).filter(models.Bill.bill_number == bill_number).first()
+    if not bill:
+        raise HTTPException(404, "Bill not found")
+        
+    changes = []
+    if payload.delivery_status and payload.delivery_status != bill.delivery_status:
+        changes.append(f"delivery: {bill.delivery_status} -> {payload.delivery_status}")
+        bill.delivery_status = payload.delivery_status
+        if bill.booking:
+            bill.booking.status = payload.delivery_status
+            
+    if payload.bill_return_status and payload.bill_return_status != bill.bill_return_status:
+        changes.append(f"return: {bill.bill_return_status} -> {payload.bill_return_status}")
+        bill.bill_return_status = payload.bill_return_status
+        
+    if payload.pod_receiver_name:
+        bill.pod_receiver_name = payload.pod_receiver_name
+    if payload.pod_remarks:
+        bill.pod_remarks = payload.pod_remarks
+        
+    audit = models.AuditLog(
+        entity_type="Bill",
+        entity_id=bill_number,
+        action="STATUS_CHANGED",
+        user_name="Operations Staff",
+        details="; ".join(changes) if changes else "Updated status details"
+    )
+    db.add(audit)
+    db.commit()
+    return {"message": "Bill status updated", "bill_number": bill.bill_number}
