@@ -5,7 +5,8 @@ import {
   Bell, ArrowUpRight, Boxes, CircleAlert, CheckCircle2, Download,
   Plus, Eye, ShieldCheck, RefreshCw, X, AlertTriangle, FileText,
   UserCheck, MapPin, Calendar, Clock, Check, Trash2, TrendingUp,
-  PieChart as PieIcon, Lightbulb, ChevronRight
+  PieChart as PieIcon, Lightbulb, ChevronRight, ZoomIn, ZoomOut,
+  SlidersHorizontal, ChevronLeft
 } from 'lucide-react';
 
 const API = 'http://localhost:8000/api';
@@ -169,13 +170,24 @@ export default function App() {
   const [insights, setInsights] = useState<ReportInsights | null>(null);
   const [warehouseData, setWarehouseData] = useState<any>(null);
   
-  // UI Controls
+  // UI & View Adjustments
   const [query, setQuery] = useState('');
   const [deliveryFilter, setDeliveryFilter] = useState('ALL');
   const [paymentFilter, setPaymentFilter] = useState('ALL');
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [activeRole, setActiveRole] = useState<'Admin' | 'Booking Clerk' | 'Cashier' | 'Driver'>('Admin');
   
+  // User Screen Adjustable Controls
+  const [zoomScale, setZoomScale] = useState<number>(() => {
+    const saved = localStorage.getItem('cf_zoom');
+    return saved ? Number(saved) : 90; // Default to 90% for clean screen fit
+  });
+  const [isCompact, setIsCompact] = useState<boolean>(() => {
+    const saved = localStorage.getItem('cf_compact');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+
   // Modals state
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
   const [paymentModalBill, setPaymentModalBill] = useState<Bill | null>(null);
@@ -213,6 +225,19 @@ export default function App() {
     const interval = setInterval(loadData, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  // Persist Zoom and Compact choices
+  const changeZoom = (newZoom: number) => {
+    const clamped = Math.max(75, Math.min(125, newZoom));
+    setZoomScale(clamped);
+    localStorage.setItem('cf_zoom', String(clamped));
+  };
+
+  const toggleCompact = () => {
+    const next = !isCompact;
+    setIsCompact(next);
+    localStorage.setItem('cf_compact', String(next));
+  };
 
   // Customer search debouncing
   useEffect(() => {
@@ -252,7 +277,6 @@ export default function App() {
     const updated = [...bookingItems];
     updated[index] = { ...updated[index], [field]: value };
     
-    // Auto-calculate line item amount
     if (field === 'quantity' || field === 'item_rate') {
       const q = field === 'quantity' ? Number(value) : updated[index].quantity;
       const r = field === 'item_rate' ? Number(value) : updated[index].item_rate;
@@ -360,7 +384,7 @@ export default function App() {
       destination_city: String(fd.get('destination_city')),
       delivery_area: String(fd.get('delivery_area')),
       quantity: totalPackagesCount,
-      weight_kg: optionalWeight.trim() ? Number(optionalWeight) : null, // Optional weight
+      weight_kg: optionalWeight.trim() ? Number(optionalWeight) : null,
       items: bookingItems.map(it => ({
         goods_name: it.goods_name.trim(),
         package_type: it.package_type,
@@ -513,7 +537,7 @@ export default function App() {
     }
   };
 
-  // Friendly Stat Cards (Simple Language)
+  // Friendly Stat Cards
   const statCards = [
     { title: 'Total Bookings', value: summary?.bookings ?? '—', sub: 'Total parcels booked', icon: PackagePlus, color: 'blue' },
     { title: 'Total Billed Amount', value: summary ? money(summary.total_freight) : '—', sub: 'Total transport charges', icon: IndianRupee, color: 'purple' },
@@ -522,15 +546,22 @@ export default function App() {
   ];
 
   return (
-    <div className="shell">
+    <div className={`shell ${isCompact ? 'compact-mode' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {/* Sidebar */}
       <aside className="sidebar">
         <div className="brand">
           <div className="brandmark">CF</div>
-          <div>
+          <div className="brand-text">
             <b>CargoFlow</b>
             <small>TRANSPORT MANAGER</small>
           </div>
+          <button
+            className="sidebar-toggle-btn"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar to Fit More'}
+          >
+            <ChevronLeft size={16} />
+          </button>
         </div>
         
         <div className="workspace">OPERATIONS</div>
@@ -542,7 +573,6 @@ export default function App() {
             if (label === 'Warehouse' && summary?.in_warehouse_bills) badge = summary.in_warehouse_bills;
             if (label === 'Bill Returns' && summary?.unreturned_bills) badge = summary.unreturned_bills;
 
-            // Simplified display labels
             const displayLabel = 
               label === 'Outstanding' ? 'Pending Balance' :
               label === 'Bill Returns' ? 'Delivery Proofs' :
@@ -553,9 +583,10 @@ export default function App() {
                 key={label}
                 className={`navitem ${page === label ? 'active' : ''}`}
                 onClick={() => { setPage(label); setQuery(''); }}
+                title={displayLabel}
               >
                 <Icon size={18} />
-                <span>{displayLabel}</span>
+                <span className="navitem-text">{displayLabel}</span>
                 {badge ? <i>{badge}</i> : null}
               </button>
             );
@@ -575,9 +606,9 @@ export default function App() {
 
           <div className="profile">
             <div className="avatar">{activeRole.slice(0, 2).toUpperCase()}</div>
-            <div>
+            <div className="profile-text">
               <b>{activeRole}</b>
-              <small>Local Branch Office</small>
+              <small>Local Branch</small>
             </div>
           </div>
         </div>
@@ -585,7 +616,7 @@ export default function App() {
 
       {/* Main Container */}
       <main className="main">
-        {/* Topbar */}
+        {/* Topbar with Screen Zoom & Adjustable View Controls */}
         <header className="topbar">
           <div className="breadcrumb">
             <span className="crumb">Office Workspace</span>
@@ -594,13 +625,32 @@ export default function App() {
           </div>
 
           <div className="topright">
+            {/* Screen Scale / Zoom Controls */}
+            <div className="screen-adjust-bar" title="Adjust screen size to eliminate scrolling">
+              <span className="adjust-label"><SlidersHorizontal size={13}/> Scale:</span>
+              <button className="zoom-btn" onClick={() => changeZoom(zoomScale - 5)} title="Zoom Out (Fit More)">
+                <ZoomOut size={13}/>
+              </button>
+              <span className="zoom-value">{zoomScale}%</span>
+              <button className="zoom-btn" onClick={() => changeZoom(zoomScale + 5)} title="Zoom In">
+                <ZoomIn size={13}/>
+              </button>
+              <button
+                className={`density-pill-btn ${isCompact ? 'active' : ''}`}
+                onClick={toggleCompact}
+                title="Toggle High Density / Fit Screen Mode"
+              >
+                {isCompact ? '✓ Compact Fit' : 'Normal'}
+              </button>
+            </div>
+
             <div className="system-status">
               <span className="dot online"></span>
-              <span>System Online & Ready</span>
+              <span>Online</span>
             </div>
             
             <button className="refresh-btn" onClick={loadData} title="Refresh data">
-              <RefreshCw size={15} />
+              <RefreshCw size={14} />
             </button>
 
             <div className="user-badge">
@@ -609,8 +659,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Content Area */}
-        <div className="content">
+        {/* Content Area with Dynamic Zoom Styling */}
+        <div className="content" style={{ zoom: `${zoomScale}%` }}>
           {/* Notice Banner */}
           {notice && (
             <div className={`notice-box ${notice.type}`}>
@@ -622,25 +672,24 @@ export default function App() {
           {/* Module 1: Overview */}
           {page === 'Overview' && (
             <>
-              <div className="welcome">
+              <div className="welcome compact-welcome">
                 <div>
-                  <div className="eyebrow">DAILY BUSINESS DASHBOARD</div>
-                  <h1>Welcome! Here is your daily transport summary.</h1>
-                  <p>Track goods booked, parcels in godown, delivery trips, and pending cash collections.</p>
+                  <h1>Daily Transport Summary</h1>
+                  <p>Track goods booked, godown staging, delivery trips, and pending cash collections.</p>
                 </div>
                 <div className="datechip">
-                  <Calendar size={14}/>
+                  <Calendar size={13}/>
                   {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
                 </div>
               </div>
 
-              {/* Stat Cards */}
-              <div className="stats">
+              {/* Stat Cards in tight row */}
+              <div className="stats compact-stats">
                 {statCards.map((c, i) => (
                   <div className="stat" key={i}>
                     <div className="stat-top">
                       <span>{c.title}</span>
-                      <div className={`stat-icon ${c.color}`}><c.icon size={18} /></div>
+                      <div className={`stat-icon ${c.color}`}><c.icon size={16} /></div>
                     </div>
                     <strong>{c.value}</strong>
                     <small>{c.sub}</small>
@@ -649,20 +698,20 @@ export default function App() {
               </div>
 
               {/* Urgent Action Row */}
-              <div className="attention-bar">
+              <div className="attention-bar compact-att">
                 <div className="att-item">
-                  <Warehouse size={16} className="text-blue" />
-                  <span><b>{summary?.in_warehouse_bills ?? 0}</b> parcels waiting in godown to load</span>
-                  <button className="link-btn" onClick={() => setPage('Warehouse')}>Send Out →</button>
+                  <Warehouse size={15} className="text-blue" />
+                  <span><b>{summary?.in_warehouse_bills ?? 0}</b> parcels in godown</span>
+                  <button className="link-btn" onClick={() => setPage('Warehouse')}>Load & Send →</button>
                 </div>
                 <div className="att-item">
-                  <ClipboardCheck size={16} className="text-orange" />
-                  <span><b>{summary?.unreturned_bills ?? 0}</b> bills with drivers waiting for signed proof</span>
+                  <ClipboardCheck size={15} className="text-orange" />
+                  <span><b>{summary?.unreturned_bills ?? 0}</b> bills waiting for signed proof</span>
                   <button className="link-btn" onClick={() => setPage('Bill Returns')}>Verify Proof →</button>
                 </div>
                 <div className="att-item">
-                  <IndianRupee size={16} className="text-green" />
-                  <span><b>{money(summary?.pending_cash_verification ?? 0)}</b> driver cash waiting for cashier sign-off</span>
+                  <IndianRupee size={15} className="text-green" />
+                  <span><b>{money(summary?.pending_cash_verification ?? 0)}</b> driver cash waiting</span>
                   <button className="link-btn" onClick={() => setPage('Collections')}>Check Cash →</button>
                 </div>
               </div>
@@ -676,14 +725,15 @@ export default function App() {
                       <p>Latest transport bills issued today</p>
                     </div>
                     <button className="textbtn" onClick={() => setPage('Bill Register')}>
-                      See all bills <ArrowUpRight size={15} />
+                      See all bills <ArrowUpRight size={14} />
                     </button>
                   </div>
                   <BillTable 
-                    bills={bills.slice(0, 6)} 
+                    bills={bills.slice(0, 5)} 
                     onView={setSelectedBill} 
                     onPay={setPaymentModalBill} 
                     onReconcile={setPodModalBill} 
+                    compactHeight={true}
                   />
                 </section>
 
@@ -691,41 +741,41 @@ export default function App() {
                   <div className="panel-head">
                     <div>
                       <h2>Quick Operations</h2>
-                      <p>Common daily actions</p>
+                      <p>Daily clerk actions</p>
                     </div>
                   </div>
                   <div className="quick-actions-list">
                     <button onClick={() => setPage('New Booking')}>
-                      <div className="q-icon purple"><PackagePlus size={18}/></div>
+                      <div className="q-icon purple"><PackagePlus size={16}/></div>
                       <div className="q-text">
                         <b>Create New Bill (Booking)</b>
-                        <small>Book multiple goods, auto-calculate total</small>
+                        <small>Multiple goods, auto-calculating total</small>
                       </div>
-                      <ArrowUpRight size={16}/>
+                      <ArrowUpRight size={14}/>
                     </button>
                     <button onClick={() => setPage('Warehouse')}>
-                      <div className="q-icon blue"><Warehouse size={18}/></div>
+                      <div className="q-icon blue"><Warehouse size={16}/></div>
                       <div className="q-text">
                         <b>Godown / Loading Staging</b>
-                        <small>See staged parcels & make vehicle delivery list</small>
+                        <small>See staged parcels & make vehicle list</small>
                       </div>
-                      <ArrowUpRight size={16}/>
+                      <ArrowUpRight size={14}/>
                     </button>
                     <button onClick={() => setPage('Bill Returns')}>
-                      <div className="q-icon orange"><ClipboardCheck size={18}/></div>
+                      <div className="q-icon orange"><ClipboardCheck size={16}/></div>
                       <div className="q-text">
                         <b>Signed Bill Proof (POD)</b>
-                        <small>Check signed bills brought back by drivers</small>
+                        <small>Verify returned bills brought by drivers</small>
                       </div>
-                      <ArrowUpRight size={16}/>
+                      <ArrowUpRight size={14}/>
                     </button>
                     <button onClick={() => setPage('Collections')}>
-                      <div className="q-icon green"><IndianRupee size={18}/></div>
+                      <div className="q-icon green"><IndianRupee size={16}/></div>
                       <div className="q-text">
                         <b>Cashier Deposit Desk</b>
-                        <small>Take cash from drivers & print money receipt</small>
+                        <small>Take cash from drivers & print receipt</small>
                       </div>
-                      <ArrowUpRight size={16}/>
+                      <ArrowUpRight size={14}/>
                     </button>
                   </div>
                 </section>
@@ -763,7 +813,7 @@ export default function App() {
                   </label>
                   <label>
                     GST Number (Optional)
-                    <input name="gst_number" placeholder="Optional (e.g. 27AABCS1429B1Z8)" />
+                    <input name="gst_number" placeholder="Optional" />
                   </label>
                   <label>
                     Email (Optional)
@@ -775,14 +825,14 @@ export default function App() {
                   </label>
                   <label>
                     Area / Locality *
-                    <input name="area" required placeholder="e.g. Vashi / Ghatkopar / Kalyan" />
+                    <input name="area" required placeholder="e.g. Vashi / Ghatkopar" />
                   </label>
                   <label>
                     City *
                     <input name="city" required defaultValue="Mumbai" />
                   </label>
                   <div className="form-actions">
-                    <button className="primary" type="submit"><Plus size={16}/> Save Customer</button>
+                    <button className="primary" type="submit"><Plus size={15}/> Save Customer</button>
                   </div>
                 </form>
               </section>
@@ -794,7 +844,7 @@ export default function App() {
                     <p>Click on any booking to use these parties</p>
                   </div>
                 </div>
-                <div className="customer-list">
+                <div className="customer-list scrollable-list">
                   {customers.map(c => (
                     <div className="customer-card" key={c.id}>
                       <div className="cust-header">
@@ -810,7 +860,7 @@ export default function App() {
                       </div>
                       {c.addresses && c.addresses.length > 0 && (
                         <div className="cust-addr">
-                          <MapPin size={13}/>
+                          <MapPin size={12}/>
                           <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city}</span>
                         </div>
                       )}
@@ -821,304 +871,311 @@ export default function App() {
             </div>
           )}
 
-          {/* Module 3: New Booking (Consignment Note / LR) */}
+          {/* Module 3: New Booking - ZERO SCROLL SIDE-BY-SIDE LAYOUT */}
           {page === 'New Booking' && (
-            <section className="panel form-panel max-width-large">
-              <div className="panel-head">
+            <div className="panel no-scroll-booking-panel">
+              <div className="panel-head compact-head">
                 <div>
-                  <h2>Create New Booking & Bill (Lorry Receipt / LR)</h2>
-                  <p>Simple booking form: select sender, receiver, add multiple goods, and total calculates automatically.</p>
+                  <h2>Create New Booking & Transport Bill (LR)</h2>
+                  <p>All-in-one screen: enter parties on the left, add goods and see auto-calculated total on the right.</p>
                 </div>
               </div>
 
-              <form onSubmit={handleCreateBooking}>
-                <div className="booking-section-title">1. SENDER DETAILS (Bhejne Wala)</div>
-                <div className="formgrid">
-                  <label className="wide">
-                    Search Saved Customer / Business *
-                    <input
-                      value={customerSearch}
-                      onChange={e => {
-                        setCustomerSearch(e.target.value);
-                        setSelectedBookingCustomer(null);
-                      }}
-                      placeholder="Type party name or mobile number..."
-                      required={!selectedBookingCustomer}
-                    />
-                    {customerSuggestions.length > 0 && !selectedBookingCustomer && (
-                      <div className="suggestions">
-                        {customerSuggestions.map(c => (
-                          <button
-                            type="button"
-                            key={c.id}
-                            onClick={() => {
-                              setSelectedBookingCustomer(c);
-                              setCustomerSearch(c.name);
-                              setCustomerSuggestions([]);
-                            }}
-                          >
-                            <div>
-                              <b>{c.name}</b>
-                              <small>{c.addresses?.[0]?.area}, {c.addresses?.[0]?.city}</small>
-                            </div>
-                            <span className="code-pill">{c.customer_code} · {c.mobile}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {selectedBookingCustomer && (
-                      <div className="selected-customer-pill">
-                        <CheckCircle2 size={16} className="text-green" />
-                        <span>Selected Sender: <b>{selectedBookingCustomer.name}</b> ({selectedBookingCustomer.mobile || selectedBookingCustomer.customer_code})</span>
-                      </div>
-                    )}
-                  </label>
+              <form onSubmit={handleCreateBooking} className="booking-split-container">
+                {/* LEFT COLUMN: Sender & Receiver */}
+                <div className="booking-left-col">
+                  {/* Sender Section */}
+                  <div className="booking-box">
+                    <div className="box-title">1. SENDER DETAILS (Bhejne Wala)</div>
+                    <div className="formgrid tight-grid">
+                      <label className="wide">
+                        Search Saved Customer *
+                        <input
+                          value={customerSearch}
+                          onChange={e => {
+                            setCustomerSearch(e.target.value);
+                            setSelectedBookingCustomer(null);
+                          }}
+                          placeholder="Type party name or mobile..."
+                          required={!selectedBookingCustomer}
+                        />
+                        {customerSuggestions.length > 0 && !selectedBookingCustomer && (
+                          <div className="suggestions">
+                            {customerSuggestions.map(c => (
+                              <button
+                                type="button"
+                                key={c.id}
+                                onClick={() => {
+                                  setSelectedBookingCustomer(c);
+                                  setCustomerSearch(c.name);
+                                  setCustomerSuggestions([]);
+                                }}
+                              >
+                                <div>
+                                  <b>{c.name}</b>
+                                  <small>{c.addresses?.[0]?.area}, {c.addresses?.[0]?.city}</small>
+                                </div>
+                                <span className="code-pill">{c.customer_code}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {selectedBookingCustomer && (
+                          <div className="selected-customer-pill tight">
+                            <CheckCircle2 size={14} className="text-green" />
+                            <span>Selected: <b>{selectedBookingCustomer.name}</b></span>
+                          </div>
+                        )}
+                      </label>
 
-                  <label>
-                    Sender Name *
-                    <input
-                      name="sender_name"
-                      required
-                      defaultValue={selectedBookingCustomer?.name || ''}
-                      key={selectedBookingCustomer?.name || 'def-sender'}
-                    />
-                  </label>
-                  <label>
-                    Sender Mobile
-                    <input
-                      name="sender_mobile"
-                      defaultValue={selectedBookingCustomer?.mobile || ''}
-                      key={selectedBookingCustomer?.mobile || 'def-mob'}
-                      placeholder="Optional"
-                    />
-                  </label>
-                </div>
-
-                <div className="booking-section-title">2. RECEIVER DETAILS (Paane Wala / Delivery Party)</div>
-                <div className="formgrid">
-                  <label>
-                    Receiver / Shop Name *
-                    <input name="receiver_name" required placeholder="e.g. Pooja Supermarket" />
-                  </label>
-                  <label>
-                    Receiver Mobile
-                    <input name="receiver_mobile" placeholder="Mobile for delivery alert" />
-                  </label>
-                  <label className="wide">
-                    Delivery Address *
-                    <input name="delivery_address" required placeholder="Shop no, street, landmark" />
-                  </label>
-                  <label>
-                    Delivery Area / Locality *
-                    <input name="delivery_area" required placeholder="e.g. Vashi Sector 19" />
-                  </label>
-                  <label>
-                    Destination City *
-                    <input name="destination_city" required defaultValue="Mumbai" />
-                  </label>
-                </div>
-
-                <div className="booking-section-title">
-                  3. GOODS & PARCEL ITEMS (Multiple Items Allowed)
-                </div>
-
-                {/* Multi-Goods Table */}
-                <div className="multi-goods-box">
-                  <div className="goods-table-header">
-                    <span style={{ width: '38%' }}>Good / Item Name (Select saved or type new)</span>
-                    <span style={{ width: '20%' }}>Packing Type</span>
-                    <span style={{ width: '14%' }}>Quantity (Pieces)</span>
-                    <span style={{ width: '18%' }}>Amount (₹)</span>
-                    <span style={{ width: '10%' }}>Action</span>
+                      <label>
+                        Sender Name *
+                        <input
+                          name="sender_name"
+                          required
+                          defaultValue={selectedBookingCustomer?.name || ''}
+                          key={selectedBookingCustomer?.name || 'def-sender'}
+                        />
+                      </label>
+                      <label>
+                        Sender Mobile
+                        <input
+                          name="sender_mobile"
+                          defaultValue={selectedBookingCustomer?.mobile || ''}
+                          key={selectedBookingCustomer?.mobile || 'def-mob'}
+                          placeholder="Optional"
+                        />
+                      </label>
+                    </div>
                   </div>
 
-                  {bookingItems.map((item, idx) => (
-                    <div className="goods-row-item" key={idx}>
-                      {/* Goods Name with Master Dropdown / Custom Type */}
-                      <div style={{ width: '38%', position: 'relative' }}>
-                        <input
-                          list={`goods-list-${idx}`}
-                          value={item.goods_name}
-                          onChange={e => {
-                            const val = e.target.value;
-                            const matched = goodsCatalog.find(g => g.item_name.toLowerCase() === val.toLowerCase());
-                            if (matched) {
-                              updateItemRow(idx, 'goods_name', matched.item_name);
-                              updateItemRow(idx, 'package_type', matched.package_type);
-                              if (matched.default_rate > 0) {
-                                updateItemRow(idx, 'item_rate', matched.default_rate);
-                                updateItemRow(idx, 'total_amount', matched.default_rate * item.quantity);
-                              }
-                            } else {
-                              updateItemRow(idx, 'goods_name', val);
-                            }
-                          }}
-                          placeholder="e.g. Grocery Cartons / GI Pipes"
-                          required
-                          className="table-input"
-                        />
-                        <datalist id={`goods-list-${idx}`}>
-                          {goodsCatalog.map(g => (
-                            <option key={g.id} value={g.item_name}>{g.package_type} · ₹{g.default_rate}</option>
-                          ))}
-                        </datalist>
+                  {/* Receiver Section */}
+                  <div className="booking-box mt-3">
+                    <div className="box-title">2. RECEIVER DETAILS (Paane Wala)</div>
+                    <div className="formgrid tight-grid">
+                      <label>
+                        Receiver / Shop Name *
+                        <input name="receiver_name" required placeholder="e.g. Pooja Supermarket" />
+                      </label>
+                      <label>
+                        Receiver Mobile
+                        <input name="receiver_mobile" placeholder="Mobile for delivery alert" />
+                      </label>
+                      <label className="wide">
+                        Delivery Address *
+                        <input name="delivery_address" required placeholder="Shop / Building, street" />
+                      </label>
+                      <label>
+                        Delivery Area / Locality *
+                        <input name="delivery_area" required placeholder="e.g. Vashi / Ghatkopar" />
+                      </label>
+                      <label>
+                        City *
+                        <input name="destination_city" required defaultValue="Mumbai" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT COLUMN: Multiple Goods + Auto Calculated Charges + Submit */}
+                <div className="booking-right-col">
+                  <div className="booking-box">
+                    <div className="box-title">3. GOODS & PARCELS (Add Multiple Items)</div>
+                    
+                    {/* Compact Goods Table */}
+                    <div className="multi-goods-box tight-goods-box">
+                      <div className="goods-table-header">
+                        <span style={{ width: '42%' }}>Item / Good Name</span>
+                        <span style={{ width: '22%' }}>Packing</span>
+                        <span style={{ width: '14%' }}>Qty</span>
+                        <span style={{ width: '16%' }}>Amount</span>
+                        <span style={{ width: '6%' }}></span>
                       </div>
 
-                      {/* Package Type */}
-                      <div style={{ width: '20%' }}>
-                        <select
-                          value={item.package_type}
-                          onChange={e => updateItemRow(idx, 'package_type', e.target.value)}
-                          className="table-input"
-                        >
-                          <option value="Carton">Carton (Dabba)</option>
-                          <option value="Bag">Bag (Bora / Thela)</option>
-                          <option value="Box">Box (Peti)</option>
-                          <option value="Bundle">Bundle (Gattha)</option>
-                          <option value="Drum">Drum / Can</option>
-                          <option value="Piece">Loose Piece</option>
-                        </select>
+                      <div className="goods-items-scrollable">
+                        {bookingItems.map((item, idx) => (
+                          <div className="goods-row-item tight" key={idx}>
+                            <div style={{ width: '42%' }}>
+                              <input
+                                list={`goods-list-${idx}`}
+                                value={item.goods_name}
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  const matched = goodsCatalog.find(g => g.item_name.toLowerCase() === val.toLowerCase());
+                                  if (matched) {
+                                    updateItemRow(idx, 'goods_name', matched.item_name);
+                                    updateItemRow(idx, 'package_type', matched.package_type);
+                                    if (matched.default_rate > 0) {
+                                      updateItemRow(idx, 'item_rate', matched.default_rate);
+                                      updateItemRow(idx, 'total_amount', matched.default_rate * item.quantity);
+                                    }
+                                  } else {
+                                    updateItemRow(idx, 'goods_name', val);
+                                  }
+                                }}
+                                placeholder="Type good or select..."
+                                required
+                                className="table-input"
+                              />
+                              <datalist id={`goods-list-${idx}`}>
+                                {goodsCatalog.map(g => (
+                                  <option key={g.id} value={g.item_name}>{g.package_type} · ₹{g.default_rate}</option>
+                                ))}
+                              </datalist>
+                            </div>
+
+                            <div style={{ width: '22%' }}>
+                              <select
+                                value={item.package_type}
+                                onChange={e => updateItemRow(idx, 'package_type', e.target.value)}
+                                className="table-input"
+                              >
+                                <option value="Carton">Carton</option>
+                                <option value="Bag">Bag (Bora)</option>
+                                <option value="Box">Box (Peti)</option>
+                                <option value="Bundle">Bundle</option>
+                                <option value="Drum">Drum</option>
+                                <option value="Piece">Piece</option>
+                              </select>
+                            </div>
+
+                            <div style={{ width: '14%' }}>
+                              <input
+                                type="number"
+                                min="1"
+                                value={item.quantity}
+                                onChange={e => updateItemRow(idx, 'quantity', Number(e.target.value))}
+                                className="table-input"
+                                required
+                              />
+                            </div>
+
+                            <div style={{ width: '16%' }}>
+                              <input
+                                type="number"
+                                min="0"
+                                value={item.total_amount}
+                                onChange={e => updateItemRow(idx, 'total_amount', Number(e.target.value))}
+                                className="table-input"
+                                required
+                              />
+                            </div>
+
+                            <div style={{ width: '6%', display: 'flex', justifyContent: 'center' }}>
+                              <button
+                                type="button"
+                                className="delete-item-btn-sm"
+                                onClick={() => removeItemRow(idx)}
+                                title="Remove"
+                              >
+                                <Trash2 size={13}/>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
 
-                      {/* Quantity */}
-                      <div style={{ width: '14%' }}>
-                        <input
-                          type="number"
-                          min="1"
-                          value={item.quantity}
-                          onChange={e => updateItemRow(idx, 'quantity', Number(e.target.value))}
-                          className="table-input"
-                          required
-                        />
+                      <div className="add-goods-row-bar tight">
+                        <button type="button" className="add-item-btn-sm" onClick={addItemRow}>
+                          <Plus size={13}/> + Add Item
+                        </button>
+                        <span className="items-summary-text-sm">
+                          <b>{totalPackagesCount}</b> Pkgs | <b>{money(itemsSubtotal)}</b>
+                        </span>
                       </div>
+                    </div>
+                  </div>
 
-                      {/* Item Amount (₹) */}
-                      <div style={{ width: '18%' }}>
+                  {/* Auto-Calculated Charges & Payment Box */}
+                  <div className="booking-box mt-3">
+                    <div className="box-title">4. OPTIONAL WEIGHT & CHARGES</div>
+                    
+                    <div className="formgrid tight-grid">
+                      <label>
+                        Weight in KG (Optional)
                         <input
                           type="number"
                           min="0"
-                          value={item.total_amount}
-                          onChange={e => updateItemRow(idx, 'total_amount', Number(e.target.value))}
-                          className="table-input"
-                          placeholder="Charge (₹)"
-                          required
+                          step="0.5"
+                          value={optionalWeight}
+                          onChange={e => setOptionalWeight(e.target.value)}
+                          placeholder="Optional (can leave blank)"
                         />
-                      </div>
+                      </label>
 
-                      {/* Delete Row */}
-                      <div style={{ width: '10%', display: 'flex', justifyContent: 'center' }}>
-                        <button
-                          type="button"
-                          className="delete-item-btn"
-                          onClick={() => removeItemRow(idx)}
-                          title="Remove item"
-                        >
-                          <Trash2 size={15}/>
-                        </button>
-                      </div>
+                      <label>
+                        Labour / Hamali (₹)
+                        <input
+                          type="number"
+                          min="0"
+                          value={loadingCharge}
+                          onChange={e => setLoadingCharge(Number(e.target.value))}
+                        />
+                      </label>
+
+                      <label>
+                        Door Delivery Fee (₹)
+                        <input
+                          type="number"
+                          min="0"
+                          value={deliveryFee}
+                          onChange={e => setDeliveryFee(Number(e.target.value))}
+                        />
+                      </label>
+
+                      <label>
+                        Payment Type *
+                        <select name="payment_terms">
+                          <option value="To Pay">To Pay (Receiver pays on delivery)</option>
+                          <option value="Paid">Paid (Sender paid at booking)</option>
+                          <option value="Corporate Account">Monthly Udhaar (TBB)</option>
+                        </select>
+                      </label>
+
+                      <label className="wide">
+                        Who will pay? (Kaun dega) *
+                        <input name="payer_name" required defaultValue="Receiver" />
+                      </label>
                     </div>
-                  ))}
 
-                  <div className="add-goods-row-bar">
-                    <button type="button" className="add-item-btn" onClick={addItemRow}>
-                      <Plus size={14}/> + Add Another Good / Item Type
+                    {/* Prominent Auto-Calculated Banner */}
+                    <div className="auto-calc-total-banner">
+                      <div>
+                        <span>GRAND TOTAL BILL AMOUNT:</span>
+                        <strong>{money(grandTotalAmount)}</strong>
+                      </div>
+                      <small>{money(itemsSubtotal)} goods + {money(loadingCharge)} labour + {money(deliveryFee)} delivery</small>
+                    </div>
+
+                    <button className="primary submit-booking-btn" type="submit" disabled={!selectedBookingCustomer}>
+                      <PackagePlus size={16}/> Create Booking & Generate Bill ({money(grandTotalAmount)})
                     </button>
-                    <span className="items-summary-text">
-                      Total Packages: <b>{totalPackagesCount}</b> | Goods Charge: <b>{money(itemsSubtotal)}</b>
-                    </span>
+                    {!selectedBookingCustomer && (
+                      <small className="warn-text text-center">Please search & select sender party in step 1</small>
+                    )}
                   </div>
                 </div>
-
-                <div className="booking-section-title">4. OPTIONAL WEIGHT & CHARGES (Calculates Automatically)</div>
-                <div className="formgrid">
-                  <label>
-                    Total Weight in KG (Optional)
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={optionalWeight}
-                      onChange={e => setOptionalWeight(e.target.value)}
-                      placeholder="Optional (leave blank if charging per box/piece)"
-                    />
-                    <small className="helper-text">Not compulsory. Leave empty if you charge per carton or package.</small>
-                  </label>
-
-                  <label>
-                    Loading / Labour Fee (Hamali) (₹)
-                    <input
-                      type="number"
-                      min="0"
-                      value={loadingCharge}
-                      onChange={e => setLoadingCharge(Number(e.target.value))}
-                    />
-                  </label>
-
-                  <label>
-                    Home / Door Delivery Fee (₹)
-                    <input
-                      type="number"
-                      min="0"
-                      value={deliveryFee}
-                      onChange={e => setDeliveryFee(Number(e.target.value))}
-                    />
-                  </label>
-
-                  <label className="auto-calc-total-box">
-                    <span>Grand Total Bill Amount (Automatically Calculated):</span>
-                    <strong>{money(grandTotalAmount)}</strong>
-                    <small>{money(itemsSubtotal)} (Goods) + {money(loadingCharge)} (Labour) + {money(deliveryFee)} (Delivery)</small>
-                  </label>
-
-                  <label>
-                    When will payment be made? (Payment Type) *
-                    <select name="payment_terms">
-                      <option value="To Pay">To Pay (Receiver will pay cash on delivery)</option>
-                      <option value="Paid">Paid (Sender already paid now at booking)</option>
-                      <option value="Corporate Account">Monthly Account / Udhaar (TBB)</option>
-                    </select>
-                  </label>
-
-                  <label>
-                    Who is responsible to pay? *
-                    <input
-                      name="payer_name"
-                      required
-                      placeholder="Receiver name or Sender name"
-                      defaultValue="Receiver"
-                    />
-                  </label>
-                </div>
-
-                <div className="form-actions mt-6">
-                  <button className="primary" type="submit" disabled={!selectedBookingCustomer}>
-                    <PackagePlus size={16}/> Create Booking & Generate LR Bill ({money(grandTotalAmount)})
-                  </button>
-                  {!selectedBookingCustomer && (
-                    <small className="warn-text">Please select a sender party from step 1 first.</small>
-                  )}
-                </div>
               </form>
-            </section>
+            </div>
           )}
 
           {/* Module 4: Bill Register */}
           {page === 'Bill Register' && (
-            <section className="panel">
-              <div className="panel-head">
+            <section className="panel table-card-panel">
+              <div className="panel-head compact-head">
                 <div>
                   <h2>All Transport Bills ({bills.length})</h2>
-                  <p>Search by bill number, receiver, or delivery area. Download printable bill PDF in 1 click.</p>
+                  <p>Search by bill number, receiver, or area. Print bills in 1 click.</p>
                 </div>
-                <button className="primary" onClick={() => setPage('New Booking')}>
-                  <Plus size={15}/> New Booking
+                <button className="primary-sm" onClick={() => setPage('New Booking')}>
+                  <Plus size={14}/> New Booking
                 </button>
               </div>
 
               {/* Filters & Search Toolbar */}
-              <div className="register-toolbar">
-                <div className="searchbox">
-                  <Search size={16} />
+              <div className="register-toolbar compact-toolbar">
+                <div className="searchbox compact-search">
+                  <Search size={14} />
                   <input
                     placeholder="Search bill number, receiver, area..."
                     value={query}
@@ -1132,7 +1189,7 @@ export default function App() {
                   {['ALL', 'In Warehouse', 'Dispatched', 'Delivered'].map(st => (
                     <button
                       key={st}
-                      className={`filter-pill ${deliveryFilter === st ? 'active' : ''}`}
+                      className={`filter-pill-sm ${deliveryFilter === st ? 'active' : ''}`}
                       onClick={() => setDeliveryFilter(st)}
                     >
                       {st === 'In Warehouse' ? 'In Godown' : st}
@@ -1145,10 +1202,10 @@ export default function App() {
                   {['ALL', 'Unpaid', 'Partially Paid', 'Fully Paid'].map(st => (
                     <button
                       key={st}
-                      className={`filter-pill ${paymentFilter === st ? 'active' : ''}`}
+                      className={`filter-pill-sm ${paymentFilter === st ? 'active' : ''}`}
                       onClick={() => setPaymentFilter(st)}
                     >
-                      {st === 'Unpaid' ? 'Pending' : st === 'Partially Paid' ? 'Half Paid' : st === 'Fully Paid' ? 'Cleared' : 'All'}
+                      {st === 'Unpaid' ? 'Pending' : st === 'Partially Paid' ? 'Half' : st === 'Fully Paid' ? 'Paid' : 'All'}
                     </button>
                   ))}
                 </div>
@@ -1165,12 +1222,12 @@ export default function App() {
 
           {/* Module 5: Warehouse / Godown */}
           {page === 'Warehouse' && (
-            <div>
-              <div className="warehouse-summary-grid">
+            <div className="warehouse-workspace">
+              <div className="warehouse-summary-grid compact-grid">
                 <div className="wh-card">
-                  <span>Parcels Staged in Godown</span>
+                  <span>Parcels in Godown</span>
                   <strong>{warehouseData?.summary?.total_packages || 0} Pieces</strong>
-                  <small>{warehouseData?.summary?.total_bills_in_warehouse || 0} bills waiting to load</small>
+                  <small>{warehouseData?.summary?.total_bills_in_warehouse || 0} bills waiting</small>
                 </div>
                 <div className="wh-card">
                   <span>Delivery Areas Ready</span>
@@ -1180,25 +1237,25 @@ export default function App() {
                 <div className="wh-card">
                   <span>Total Amount in Godown</span>
                   <strong>{money(warehouseData?.summary?.total_freight_value || 0)}</strong>
-                  <small>To be delivered & collected</small>
+                  <small>To be collected upon delivery</small>
                 </div>
               </div>
 
-              <div className="section-grid mt-4">
-                <section className="panel">
-                  <div className="panel-head">
+              <div className="section-grid mt-3">
+                <section className="panel table-card-panel">
+                  <div className="panel-head compact-head">
                     <div>
                       <h2>Parcels in Godown Ready to Dispatch</h2>
                       <p>Select parcels to load in a vehicle and print the driver trip challan</p>
                     </div>
                     {runsheetSelectedBills.length > 0 && (
-                      <button className="primary" onClick={() => setCreateRunsheetOpen(true)}>
-                        <Truck size={15}/> Dispatch Selected ({runsheetSelectedBills.length})
+                      <button className="primary-sm" onClick={() => setCreateRunsheetOpen(true)}>
+                        <Truck size={14}/> Dispatch Selected ({runsheetSelectedBills.length})
                       </button>
                     )}
                   </div>
 
-                  <div className="tablewrap">
+                  <div className="tablewrap scrollable-table-wrap">
                     <table>
                       <thead>
                         <tr>
@@ -1266,13 +1323,13 @@ export default function App() {
                 </section>
 
                 <section className="panel">
-                  <div className="panel-head">
+                  <div className="panel-head compact-head">
                     <div>
                       <h2>Area Wise Summary</h2>
                       <p>Parcels grouped by locality</p>
                     </div>
                   </div>
-                  <div className="area-list">
+                  <div className="area-list scrollable-list">
                     {(warehouseData?.areas_summary || []).map((a: any) => (
                       <div className="area-row" key={a.area}>
                         <div>
@@ -1288,20 +1345,20 @@ export default function App() {
             </div>
           )}
 
-          {/* Module 6: Dispatch Trips (Runsheets) */}
+          {/* Module 6: Dispatch Trips */}
           {page === 'Dispatch' && (
-            <section className="panel">
-              <div className="panel-head">
+            <section className="panel table-card-panel">
+              <div className="panel-head compact-head">
                 <div>
                   <h2>Vehicle Delivery Trips & Challans</h2>
-                  <p>Delivery trip manifests given to drivers. Print Challan PDF to send with the vehicle.</p>
+                  <p>Print Challan PDF to give to drivers for delivery.</p>
                 </div>
-                <button className="primary" onClick={() => setPage('Warehouse')}>
-                  <Truck size={15}/> Create Trip from Godown
+                <button className="primary-sm" onClick={() => setPage('Warehouse')}>
+                  <Truck size={14}/> Create Trip from Godown
                 </button>
               </div>
 
-              <div className="tablewrap">
+              <div className="tablewrap scrollable-table-wrap">
                 <table>
                   <thead>
                     <tr>
@@ -1329,7 +1386,7 @@ export default function App() {
                           <td>{money(r.total_freight)}</td>
                           <td>
                             <span className={`pill ${r.status === 'Completed' ? 'paid' : 'partial'}`}>
-                              {r.status === 'Dispatched' ? 'On The Road' : r.status}
+                              {r.status === 'Dispatched' ? 'On Road' : r.status}
                             </span>
                           </td>
                           <td>
@@ -1340,7 +1397,7 @@ export default function App() {
                               className="action-btn-pdf"
                               title="Print Delivery Challan"
                             >
-                              <Download size={13}/> Print Challan PDF
+                              <Download size={13}/> Print Challan
                             </a>
                           </td>
                         </tr>
@@ -1358,15 +1415,15 @@ export default function App() {
 
           {/* Module 7: Bill Returns & POD Proof */}
           {page === 'Bill Returns' && (
-            <section className="panel">
-              <div className="panel-head">
+            <section className="panel table-card-panel">
+              <div className="panel-head compact-head">
                 <div>
                   <h2>Driver Return & Signed Proof (POD)</h2>
-                  <p>When driver returns to office: verify the customer signed the bill and take any cash collected.</p>
+                  <p>Verify customer signed the bill and take any cash collected by driver.</p>
                 </div>
               </div>
 
-              <div className="tablewrap">
+              <div className="tablewrap scrollable-table-wrap">
                 <table>
                   <thead>
                     <tr>
@@ -1415,16 +1472,16 @@ export default function App() {
             </section>
           )}
 
-          {/* Module 8: Outstanding (Pending Balance) */}
+          {/* Module 8: Outstanding */}
           {page === 'Outstanding' && (
-            <section className="panel">
-              <div className="panel-head">
+            <section className="panel table-card-panel">
+              <div className="panel-head compact-head">
                 <div>
                   <h2>Pending Payments (Baaqi List)</h2>
-                  <p>List of all customers who have not yet paid full bill amount. Click green button to record payment.</p>
+                  <p>Bills awaiting payment. Click green button to record received money.</p>
                 </div>
                 <div className="summary-pill orange">
-                  Total Pending: <b>{money(summary?.outstanding || 0)}</b>
+                  Pending: <b>{money(summary?.outstanding || 0)}</b>
                 </div>
               </div>
 
@@ -1437,36 +1494,36 @@ export default function App() {
             </section>
           )}
 
-          {/* Module 9: Collections (Cashier Desk) */}
+          {/* Module 9: Collections */}
           {page === 'Collections' && (
             <div>
-              <div className="warehouse-summary-grid">
+              <div className="warehouse-summary-grid compact-grid">
                 <div className="wh-card">
                   <span>Total Money Received</span>
                   <strong>{money(summary?.collected || 0)}</strong>
                   <small>Cash and digital total</small>
                 </div>
                 <div className="wh-card">
-                  <span>Driver Cash Waiting for Sign-off</span>
+                  <span>Driver Cash Waiting</span>
                   <strong className="text-orange">{money(summary?.pending_cash_verification || 0)}</strong>
-                  <small>Cash handed in, waiting for cashier to count</small>
+                  <small>Waiting for cashier to count</small>
                 </div>
                 <div className="wh-card">
-                  <span>Total Payments Count</span>
+                  <span>Total Payments</span>
                   <strong>{payments.length} Transactions</strong>
                   <small>Recorded in cash ledger</small>
                 </div>
               </div>
 
-              <section className="panel mt-4">
-                <div className="panel-head">
+              <section className="panel mt-3 table-card-panel">
+                <div className="panel-head compact-head">
                   <div>
                     <h2>Cashier Ledger & Money Receipts</h2>
                     <p>Count cash submitted by drivers, verify it into the drawer, and print official money receipts.</p>
                   </div>
                 </div>
 
-                <div className="tablewrap">
+                <div className="tablewrap scrollable-table-wrap">
                   <table>
                     <thead>
                       <tr>
@@ -1507,7 +1564,7 @@ export default function App() {
                                 className="action-btn-pdf"
                                 title="Print Receipt"
                               >
-                                <Download size={13}/> Print Receipt
+                                <Download size={13}/> Receipt
                               </a>
                             </td>
                           </tr>
@@ -1528,12 +1585,12 @@ export default function App() {
           {page === 'Reports' && (
             <div className="reports-container">
               {/* Top Insights & Business Takeaways Banner */}
-              <div className="insights-panel">
+              <div className="insights-panel compact-insights">
                 <div className="insights-header">
-                  <Lightbulb size={20} className="text-orange"/>
+                  <Lightbulb size={18} className="text-orange"/>
                   <div>
                     <h3>Business Insights & Practical Tips</h3>
-                    <p>Real-time automated takeaways to help manage your transport business better.</p>
+                    <p>Automated takeaways to help manage your transport business.</p>
                   </div>
                 </div>
                 <div className="insights-chips-grid">
@@ -1543,7 +1600,7 @@ export default function App() {
                     "Settlement: Ensure all driver cash is verified before evening closing."
                   ]).map((tip, i) => (
                     <div className="insight-card" key={i}>
-                      <ChevronRight size={16} className="text-blue" />
+                      <ChevronRight size={14} className="text-blue" />
                       <span>{tip}</span>
                     </div>
                   ))}
@@ -1551,10 +1608,10 @@ export default function App() {
               </div>
 
               {/* Visual Charts Grid */}
-              <div className="charts-grid mt-4">
+              <div className="charts-grid mt-3">
                 {/* 1. Daily Revenue Bar Chart */}
-                <section className="panel chart-card">
-                  <div className="panel-head">
+                <section className="panel chart-card compact-chart">
+                  <div className="panel-head compact-head">
                     <div>
                       <h2>7-Day Billed vs Collected Amount</h2>
                       <p>Compare total booked amount with cash received</p>
@@ -1588,11 +1645,11 @@ export default function App() {
                 </section>
 
                 {/* 2. Payment Modes Split */}
-                <section className="panel chart-card">
-                  <div className="panel-head">
+                <section className="panel chart-card compact-chart">
+                  <div className="panel-head compact-head">
                     <div>
                       <h2>Payment Mode Breakdown</h2>
-                      <p>How your customers pay for transport</p>
+                      <p>How your customers pay</p>
                     </div>
                   </div>
                   <div className="payment-modes-list">
@@ -1613,7 +1670,7 @@ export default function App() {
                   </div>
 
                   {/* Top Areas Ranking */}
-                  <div className="top-areas-box mt-4">
+                  <div className="top-areas-box mt-3">
                     <b>Top Delivery Routes</b>
                     <div className="top-areas-tags">
                       {(insights?.top_areas || []).map((a, i) => (
@@ -1630,7 +1687,7 @@ export default function App() {
 
           {/* Footer */}
           <footer>
-            CargoFlow Transport Operations System <span>·</span> Built for Everyday Operations <span>·</span> v1.1.0
+            CargoFlow Transport Operations System <span>·</span> v1.1.0 <span>·</span> High Density Workspace
           </footer>
         </div>
       </main>
@@ -1699,9 +1756,9 @@ export default function App() {
                 href={`${API}/bills/${selectedBill.bill_number}/pdf`}
                 target="_blank"
                 rel="noreferrer"
-                className="primary"
+                className="primary-sm"
               >
-                <Download size={15}/> Print / Download Bill PDF
+                <Download size={14}/> Print Bill PDF
               </a>
               {selectedBill.outstanding > 0 && (
                 <button
@@ -1711,7 +1768,7 @@ export default function App() {
                     setSelectedBill(null);
                   }}
                 >
-                  <IndianRupee size={15}/> Collect Payment
+                  <IndianRupee size={14}/> Collect Payment
                 </button>
               )}
             </div>
@@ -1732,7 +1789,7 @@ export default function App() {
             </div>
 
             <form onSubmit={handleRecordPayment}>
-              <div className="modal-body formgrid">
+              <div className="modal-body formgrid tight-grid">
                 <div className="wide payment-due-banner">
                   <span>Pending Balance (Baaqi):</span>
                   <strong>{money(paymentModalBill.outstanding)}</strong>
@@ -1779,7 +1836,7 @@ export default function App() {
 
               <div className="modal-footer">
                 <button className="secondary" type="button" onClick={() => setPaymentModalBill(null)}>Cancel</button>
-                <button className="primary" type="submit"><IndianRupee size={15}/> Save Payment</button>
+                <button className="primary-sm" type="submit"><IndianRupee size={14}/> Save Payment</button>
               </div>
             </form>
           </div>
@@ -1799,9 +1856,9 @@ export default function App() {
             </div>
 
             <form onSubmit={handleReconcilePOD}>
-              <div className="modal-body formgrid">
+              <div className="modal-body formgrid tight-grid">
                 <div className="wide pod-banner">
-                  <ClipboardCheck size={20}/>
+                  <ClipboardCheck size={18}/>
                   <div>
                     <b>Signed Bill Handover Check</b>
                     <small>Confirm customer signed the delivery copy and driver returned it to office.</small>
@@ -1833,7 +1890,7 @@ export default function App() {
 
               <div className="modal-footer">
                 <button className="secondary" type="button" onClick={() => setPodModalBill(null)}>Cancel</button>
-                <button className="primary" type="submit"><Check size={15}/> Confirm Signed Delivery</button>
+                <button className="primary-sm" type="submit"><Check size={14}/> Confirm Signed Delivery</button>
               </div>
             </form>
           </div>
@@ -1853,7 +1910,7 @@ export default function App() {
             </div>
 
             <form onSubmit={handleCreateRunsheet}>
-              <div className="modal-body formgrid">
+              <div className="modal-body formgrid tight-grid">
                 <label>
                   Vehicle *
                   <select name="vehicle_number">
@@ -1886,7 +1943,7 @@ export default function App() {
 
               <div className="modal-footer">
                 <button className="secondary" type="button" onClick={() => setCreateRunsheetOpen(false)}>Cancel</button>
-                <button className="primary" type="submit"><Truck size={15}/> Dispatch Trip & Print Challan</button>
+                <button className="primary-sm" type="submit"><Truck size={14}/> Dispatch Trip & Print Challan</button>
               </div>
             </form>
           </div>
@@ -1896,20 +1953,22 @@ export default function App() {
   );
 }
 
-// Reusable Bill Table with Simple Everyday Language
+// Reusable Bill Table with Sticky Header and Compact Padding
 function BillTable({
   bills,
   onView,
   onPay,
-  onReconcile
+  onReconcile,
+  compactHeight = false
 }: {
   bills: Bill[];
   onView: (b: Bill) => void;
   onPay: (b: Bill) => void;
   onReconcile: (b: Bill) => void;
+  compactHeight?: boolean;
 }) {
   return (
-    <div className="tablewrap">
+    <div className={`tablewrap scrollable-table-wrap ${compactHeight ? 'compact-height' : ''}`}>
       <table>
         <thead>
           <tr>
@@ -1920,8 +1979,8 @@ function BillTable({
             <th>Total Amount</th>
             <th>Paid</th>
             <th>Pending (Baaqi)</th>
-            <th>Payment Status</th>
-            <th>Delivery Status</th>
+            <th>Payment</th>
+            <th>Delivery</th>
             <th>Signed Proof</th>
             <th>Actions</th>
           </tr>
@@ -1949,7 +2008,7 @@ function BillTable({
                 </td>
                 <td>
                   <span className={`pill ${b.payment_status === 'Fully Paid' ? 'paid' : b.payment_status === 'Partially Paid' ? 'partial' : 'unpaid'}`}>
-                    {b.payment_status === 'Fully Paid' ? 'Paid' : b.payment_status === 'Partially Paid' ? 'Half Paid' : 'Pending'}
+                    {b.payment_status === 'Fully Paid' ? 'Paid' : b.payment_status === 'Partially Paid' ? 'Half' : 'Pending'}
                   </span>
                 </td>
                 <td>
@@ -1971,19 +2030,19 @@ function BillTable({
                       className="action-icon-btn"
                       title="Download / Print Bill PDF"
                     >
-                      <Download size={14}/>
+                      <Download size={13}/>
                     </a>
                     <button className="action-icon-btn" onClick={() => onView(b)} title="View Details">
-                      <Eye size={14}/>
+                      <Eye size={13}/>
                     </button>
                     {b.outstanding > 0 && (
                       <button className="action-icon-btn pay-btn" onClick={() => onPay(b)} title="Collect Payment">
-                        <IndianRupee size={14}/>
+                        <IndianRupee size={13}/>
                       </button>
                     )}
                     {b.bill_return_status === 'With Driver' && (
                       <button className="action-icon-btn pod-btn" onClick={() => onReconcile(b)} title="Verify Signed Bill & Collect Cash">
-                        <ClipboardCheck size={14}/>
+                        <ClipboardCheck size={13}/>
                       </button>
                     )}
                   </div>
