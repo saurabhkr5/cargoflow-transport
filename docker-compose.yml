@@ -14,6 +14,8 @@ services:
       retries: 10
   api:
     build: ./backend
+    volumes: ["./backend:/app"]
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment:
       DATABASE_URL: postgresql+psycopg://cargoflow:cargoflow@db:5432/cargoflow
     ports: ["8000:8000"]

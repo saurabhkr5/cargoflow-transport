@@ -210,14 +210,14 @@ export default function App() {
 
   // Initial Data Fetch
   const loadData = () => {
-    fetch(`${API}/reports/summary`).then(r => r.json()).then(setSummary).catch(() => {});
-    fetch(`${API}/reports/insights`).then(r => r.json()).then(setInsights).catch(() => {});
-    fetch(`${API}/bills`).then(r => r.json()).then(setBills).catch(() => {});
-    fetch(`${API}/customers`).then(r => r.json()).then(setCustomers).catch(() => {});
-    fetch(`${API}/goods`).then(r => r.json()).then(setGoodsCatalog).catch(() => {});
-    fetch(`${API}/warehouse/inventory`).then(r => r.json()).then(setWarehouseData).catch(() => {});
-    fetch(`${API}/dispatch/runsheets`).then(r => r.json()).then(setRunsheets).catch(() => {});
-    fetch(`${API}/payments/collections-summary`).then(r => r.json()).then(d => setPayments(d.payments || [])).catch(() => {});
+    fetch(`${API}/reports/summary`).then(r => r.json()).then(d => setSummary(d && !d.detail ? d : null)).catch(() => {});
+    fetch(`${API}/reports/insights`).then(r => r.json()).then(d => setInsights(d && !d.detail ? d : null)).catch(() => {});
+    fetch(`${API}/bills`).then(r => r.json()).then(d => setBills(Array.isArray(d) ? d : [])).catch(() => setBills([]));
+    fetch(`${API}/customers`).then(r => r.json()).then(d => setCustomers(Array.isArray(d) ? d : [])).catch(() => setCustomers([]));
+    fetch(`${API}/goods`).then(r => r.json()).then(d => setGoodsCatalog(Array.isArray(d) ? d : [])).catch(() => setGoodsCatalog([]));
+    fetch(`${API}/warehouse/inventory`).then(r => r.json()).then(d => setWarehouseData(d && !d.detail ? d : null)).catch(() => {});
+    fetch(`${API}/dispatch/runsheets`).then(r => r.json()).then(d => setRunsheets(Array.isArray(d) ? d : [])).catch(() => setRunsheets([]));
+    fetch(`${API}/payments/collections-summary`).then(r => r.json()).then(d => setPayments(Array.isArray(d?.payments) ? d.payments : [])).catch(() => setPayments([]));
   };
 
   useEffect(() => {
@@ -248,7 +248,7 @@ export default function App() {
     const t = setTimeout(() => {
       fetch(`${API}/customers?q=${encodeURIComponent(customerSearch)}`)
         .then(r => r.json())
-        .then(setCustomerSuggestions)
+        .then(d => setCustomerSuggestions(Array.isArray(d) ? d : []))
         .catch(() => setCustomerSuggestions([]));
     }, 200);
     return () => clearTimeout(t);
@@ -845,7 +845,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="customer-list scrollable-list">
-                  {customers.map(c => (
+                  {(Array.isArray(customers) ? customers : []).map(c => (
                     <div className="customer-card" key={c.id}>
                       <div className="cust-header">
                         <div>
@@ -899,7 +899,7 @@ export default function App() {
                           placeholder="Type party name or mobile..."
                           required={!selectedBookingCustomer}
                         />
-                        {customerSuggestions.length > 0 && !selectedBookingCustomer && (
+                        {Array.isArray(customerSuggestions) && customerSuggestions.length > 0 && !selectedBookingCustomer && (
                           <div className="suggestions">
                             {customerSuggestions.map(c => (
                               <button
@@ -1001,7 +1001,8 @@ export default function App() {
                                 value={item.goods_name}
                                 onChange={e => {
                                   const val = e.target.value;
-                                  const matched = goodsCatalog.find(g => g.item_name.toLowerCase() === val.toLowerCase());
+                                  const catalog = Array.isArray(goodsCatalog) ? goodsCatalog : [];
+                                  const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === val.toLowerCase());
                                   if (matched) {
                                     updateItemRow(idx, 'goods_name', matched.item_name);
                                     updateItemRow(idx, 'package_type', matched.package_type);
@@ -1018,7 +1019,7 @@ export default function App() {
                                 className="table-input"
                               />
                               <datalist id={`goods-list-${idx}`}>
-                                {goodsCatalog.map(g => (
+                                {(Array.isArray(goodsCatalog) ? goodsCatalog : []).map(g => (
                                   <option key={g.id} value={g.item_name}>{g.package_type} · ₹{g.default_rate}</option>
                                 ))}
                               </datalist>
@@ -1374,7 +1375,7 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {runsheets.length > 0 ? (
+                    {(Array.isArray(runsheets) && runsheets.length > 0) ? (
                       runsheets.map(r => (
                         <tr key={r.id}>
                           <td className="billno">{r.runsheet_number}</td>
@@ -1538,7 +1539,7 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {payments.length > 0 ? (
+                      {(Array.isArray(payments) && payments.length > 0) ? (
                         payments.map(p => (
                           <tr key={p.id}>
                             <td className="billno">RCP-{String(p.id).padStart(5, '0')}</td>
@@ -1986,7 +1987,7 @@ function BillTable({
           </tr>
         </thead>
         <tbody>
-          {bills.length > 0 ? (
+          {(Array.isArray(bills) && bills.length > 0) ? (
             bills.map(b => (
               <tr key={b.id}>
                 <td className="billno" onClick={() => onView(b)} style={{ cursor: 'pointer' }}>
