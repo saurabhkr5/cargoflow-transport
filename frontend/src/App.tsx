@@ -802,11 +802,13 @@ export default function App() {
       {/* Sidebar */}
       <aside className="sidebar">
         <div className="brand">
-          <div className="brandmark">CF</div>
-          <div className="brand-text">
-            <b>CargoFlow</b>
-            <small>TRANSPORT MANAGER</small>
-          </div>
+          {!sidebarCollapsed ? (
+            <div className="brand-logo-wrap">
+              <img src="/cargoflow-logo.png" alt="CargoFlow Transport Operations Management" className="brand-logo-img" />
+            </div>
+          ) : (
+            <div className="brandmark">CF</div>
+          )}
           <button
             className="sidebar-toggle-btn"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
