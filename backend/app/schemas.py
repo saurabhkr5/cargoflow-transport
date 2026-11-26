@@ -318,6 +318,8 @@ class ReportInsights(BaseModel):
     payment_methods: List[Dict[str, Any]]
     top_areas: List[Dict[str, Any]]
     key_insights: List[str]
+    delivery_pipeline: Dict[str, Any] = {}
+    top_customers: List[Dict[str, Any]] = []
 
 # --- Audit Log Schemas ---
 class AuditLogOut(BaseModel):

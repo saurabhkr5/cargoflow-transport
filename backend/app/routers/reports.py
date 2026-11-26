@@ -64,7 +64,7 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
 @router.get("/insights", response_model=schemas.ReportInsights)
 def get_insights(db: Session = Depends(get_db)):
     bills = db.query(models.Bill).options(
-        joinedload(models.Bill.booking),
+        joinedload(models.Bill.booking).joinedload(models.Booking.customer),
         joinedload(models.Bill.payments)
     ).all()
     payments = db.query(models.Payment).all()
@@ -128,11 +128,40 @@ def get_insights(db: Session = Depends(get_db)):
         insights.append(f"Busiest Route: {top_area_name} is your highest volume delivery area.")
     insights.append("Cash Settlement: Ensure drivers deposit daily delivery cash with the cashier before evening closing.")
 
+    # 5. Delivery & Return Pipeline Breakdown
+    in_wh = sum(1 for b in bills if b.delivery_status == "In Warehouse")
+    on_road = sum(1 for b in bills if b.delivery_status == "Dispatched")
+    delivered = sum(1 for b in bills if b.delivery_status == "Delivered")
+    returned_phys = sum(1 for b in bills if "Returned" in (b.bill_return_status or ""))
+    with_driver = sum(1 for b in bills if b.bill_return_status == "With Driver")
+
+    # 6. Top Customers by Freight Billed
+    cust_map = {}
+    for b in bills:
+        cid = b.booking.booking_party_id
+        cname = b.booking.customer.name if b.booking.customer else b.booking.sender_name
+        if cid not in cust_map:
+            cust_map[cid] = {"name": cname, "bookings": 0, "billed": 0.0, "collected": 0.0}
+        paid_b = sum((float(p.amount) for p in b.payments), 0.0)
+        cust_map[cid]["bookings"] += 1
+        cust_map[cid]["billed"] += float(b.total_freight)
+        cust_map[cid]["collected"] += paid_b
+    top_customers = sorted(cust_map.values(), key=lambda x: x["billed"], reverse=True)[:5]
+
     return {
         "daily_revenue": daily_trend,
         "payment_methods": payment_methods,
         "top_areas": top_areas,
-        "key_insights": insights
+        "key_insights": insights,
+        "delivery_pipeline": {
+            "total": len(bills),
+            "in_warehouse": in_wh,
+            "dispatched": on_road,
+            "delivered": delivered,
+            "returned_physical": returned_phys,
+            "with_driver": with_driver
+        },
+        "top_customers": top_customers
     }
 
 @router.get("/aging", response_model=schemas.OutstandingAging)

@@ -192,6 +192,15 @@ interface ReportInsights {
   payment_methods: Array<{ method: string; amount: number; percentage: number }>;
   top_areas: Array<{ area: string; count: number }>;
   key_insights: string[];
+  delivery_pipeline?: {
+    total: number;
+    in_warehouse: number;
+    dispatched: number;
+    delivered: number;
+    returned_physical: number;
+    with_driver: number;
+  };
+  top_customers?: Array<{ name: string; bookings: number; billed: number; collected: number }>;
 }
 
 function money(n: number | string) {
@@ -224,6 +233,8 @@ export default function App() {
   const [warehouseData, setWarehouseData] = useState<any>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [dispatchReturns, setDispatchReturns] = useState<DispatchReturnSummary[]>([]);
+  const [agingData, setAgingData] = useState<{ days_0_7: number; days_8_15: number; days_16_30: number; days_30_plus: number; total: number } | null>(null);
+  const [areaPerfData, setAreaPerfData] = useState<Array<{ area: string; total_shipments: number; total_freight: number; collected: number; outstanding: number }>>([]);
   
   // UI & View Adjustments
   const [query, setQuery] = useState('');
@@ -304,6 +315,8 @@ export default function App() {
     fetch(`${API}/dispatch/runsheets`).then(r => r.json()).then(d => setRunsheets(Array.isArray(d) ? d : [])).catch(() => setRunsheets([]));
     fetch(`${API}/dispatch/vehicles`).then(r => r.json()).then(d => setVehicles(Array.isArray(d) ? d : [])).catch(() => setVehicles([]));
     fetch(`${API}/returns/dispatches`).then(r => r.json()).then(d => setDispatchReturns(Array.isArray(d) ? d : [])).catch(() => setDispatchReturns([]));
+    fetch(`${API}/reports/aging`).then(r => r.json()).then(d => setAgingData(d && !d.detail ? d : null)).catch(() => {});
+    fetch(`${API}/reports/areas`).then(r => r.json()).then(d => setAreaPerfData(Array.isArray(d) ? d : [])).catch(() => setAreaPerfData([]));
     fetch(`${API}/payments/collections-summary`).then(r => r.json()).then(d => setPayments(Array.isArray(d?.payments) ? d.payments : [])).catch(() => setPayments([]));
   };
 
@@ -1285,7 +1298,22 @@ export default function App() {
                         <span className="code-pill">{selectedCustomerProfile.customer_code}</span>
                         <span className="type-badge ml-2">{selectedCustomerProfile.customer_type}</span>
                       </div>
-                      <button className="modal-close" onClick={() => setSelectedCustomerProfile(null)}><X size={16}/></button>
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="primary-sm"
+                          onClick={() => {
+                            setSelectedBookingCustomer(selectedCustomerProfile);
+                            setCustomerSearch(selectedCustomerProfile.name);
+                            setSenderNameInput(selectedCustomerProfile.name);
+                            setSenderMobileInput(selectedCustomerProfile.mobile || '');
+                            setPage('New Booking');
+                          }}
+                        >
+                          <PackagePlus size={13}/> Book Shipment
+                        </button>
+                        <button className="modal-close" onClick={() => setSelectedCustomerProfile(null)}><X size={16}/></button>
+                      </div>
                     </div>
                     <div className="profile-meta-row">
                       <span>📞 {selectedCustomerProfile.mobile || 'No mobile'}</span>
@@ -1349,32 +1377,38 @@ export default function App() {
                 )}
 
                 <div className="customer-list scrollable-list">
-                  {filteredCustomers.map(c => (
-                    <div
-                      className={`customer-card clickable ${selectedCustomerProfile?.id === c.id ? 'selected-card' : ''}`}
-                      key={c.id}
-                      onClick={() => selectCustomerProfile(c)}
-                    >
-                      <div className="cust-header">
-                        <div>
-                          <b>{c.name}</b>
-                          <span className="code-pill">{c.customer_code}</span>
+                  {filteredCustomers.length > 0 ? (
+                    filteredCustomers.map(c => (
+                      <div
+                        className={`customer-card clickable ${selectedCustomerProfile?.id === c.id ? 'selected-card' : ''}`}
+                        key={c.id}
+                        onClick={() => selectCustomerProfile(c)}
+                      >
+                        <div className="cust-header">
+                          <div>
+                            <b>{c.name}</b>
+                            <span className="code-pill">{c.customer_code}</span>
+                          </div>
+                          <span className="type-badge">{c.customer_type}</span>
                         </div>
-                        <span className="type-badge">{c.customer_type}</span>
-                      </div>
-                      <div className="cust-meta">
-                        <span>📞 {c.mobile || 'No phone'}</span>
-                        {c.email && <span>✉️ {c.email}</span>}
-                        <span>GST: {c.gst_number || 'Unregistered'}</span>
-                      </div>
-                      {c.addresses && c.addresses.length > 0 && (
-                        <div className="cust-addr">
-                          <MapPin size={13}/>
-                          <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city} {c.addresses.length > 1 ? `(+${c.addresses.length - 1} more)` : ''}</span>
+                        <div className="cust-meta">
+                          <span>📞 {c.mobile || 'No phone'}</span>
+                          {c.email && <span>✉️ {c.email}</span>}
+                          <span>GST: {c.gst_number || 'Unregistered'}</span>
                         </div>
-                      )}
+                        {c.addresses && c.addresses.length > 0 && (
+                          <div className="cust-addr">
+                            <MapPin size={13}/>
+                            <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city} {c.addresses.length > 1 ? `(+${c.addresses.length - 1} more)` : ''}</span>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="empty-state-box">
+                      No customers found matching "{customerFilterQuery}". Try another search or register a new party on the left.
                     </div>
-                  ))}
+                  )}
                 </div>
               </section>
             </div>
@@ -2425,14 +2459,50 @@ export default function App() {
 
           {/* Module 10: Reports & Visual Analytics */}
           {page === 'Reports' && (
-            <div className="reports-container">
+            <div className="reports-container page-enter">
+              {/* Top KPI Strip */}
+              <div className="stats compact-stats mb-3">
+                <div className="stat">
+                  <div className="stat-top"><span>Recovery Rate</span><div className="stat-icon green"><TrendingUp size={16}/></div></div>
+                  <strong>
+                    {summary && Number(summary.total_freight) > 0
+                      ? `${Math.round((Number(summary.collected) / Number(summary.total_freight)) * 100)}%`
+                      : '0%'}
+                  </strong>
+                  <small>{money(summary?.collected || 0)} collected of {money(summary?.total_freight || 0)}</small>
+                </div>
+                <div className="stat">
+                  <div className="stat-top"><span>Avg Bill Value</span><div className="stat-icon blue"><ReceiptText size={16}/></div></div>
+                  <strong>
+                    {summary && summary.bills > 0
+                      ? money(Number(summary.total_freight) / summary.bills)
+                      : '₹0'}
+                  </strong>
+                  <small>Across {summary?.bills || 0} transport bills</small>
+                </div>
+                <div className="stat">
+                  <div className="stat-top"><span>Delivery Completion</span><div className="stat-icon purple"><Truck size={16}/></div></div>
+                  <strong>
+                    {insights?.delivery_pipeline?.total
+                      ? `${Math.round((insights.delivery_pipeline.delivered / insights.delivery_pipeline.total) * 100)}%`
+                      : '0%'}
+                  </strong>
+                  <small>{insights?.delivery_pipeline?.delivered || 0} delivered · {insights?.delivery_pipeline?.dispatched || 0} on road</small>
+                </div>
+                <div className="stat">
+                  <div className="stat-top"><span>Total Pending Aging</span><div className="stat-icon orange"><Clock size={16}/></div></div>
+                  <strong>{money(agingData?.total ?? summary?.outstanding ?? 0)}</strong>
+                  <small>30+ days overdue: {money(agingData?.days_30_plus || 0)}</small>
+                </div>
+              </div>
+
               {/* Top Insights & Business Takeaways Banner */}
               <div className="insights-panel compact-insights">
                 <div className="insights-header">
                   <Lightbulb size={18} className="text-orange"/>
                   <div>
                     <h3>Business Insights & Practical Tips</h3>
-                    <p>Automated takeaways to help manage your transport business.</p>
+                    <p>Automated takeaways computed from your live bookings, dispatches, and collections.</p>
                   </div>
                 </div>
                 <div className="insights-chips-grid">
@@ -2449,14 +2519,14 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Visual Charts Grid */}
+              {/* Visual Charts Grid: Row 1 (7-Day Revenue + Delivery Pipeline Donut) */}
               <div className="charts-grid mt-3">
                 {/* 1. Daily Revenue Bar Chart */}
                 <section className="panel chart-card compact-chart">
                   <div className="panel-head compact-head">
                     <div>
-                      <h2>7-Day Billed vs Collected Amount</h2>
-                      <p>Compare total booked amount with cash received</p>
+                      <h2>7-Day Billed vs Collected Trend</h2>
+                      <p>Daily booked freight compared against payments received</p>
                     </div>
                   </div>
                   <div className="simple-bar-chart">
@@ -2486,12 +2556,144 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* 2. Payment Modes Split */}
+                {/* 2. SVG Donut Chart: Shipment & Delivery Pipeline */}
+                <section className="panel chart-card compact-chart">
+                  <div className="panel-head compact-head">
+                    <div>
+                      <h2>Shipment & Bill Return Pipeline</h2>
+                      <p>Live distribution across Godown, On Road, and Delivered</p>
+                    </div>
+                  </div>
+                  {(() => {
+                    const dp = insights?.delivery_pipeline || { total: 0, in_warehouse: 0, dispatched: 0, delivered: 0, returned_physical: 0, with_driver: 0 };
+                    const tot = Math.max(dp.total, 1);
+                    const pWh = (dp.in_warehouse / tot) * 100;
+                    const pRoad = (dp.dispatched / tot) * 100;
+                    const pDel = (dp.delivered / tot) * 100;
+                    const r = 46;
+                    const c = 2 * Math.PI * r;
+                    const lenDel = (pDel / 100) * c;
+                    const lenRoad = (pRoad / 100) * c;
+                    const lenWh = (pWh / 100) * c;
+                    return (
+                      <div className="donut-chart-layout">
+                        <svg width="132" height="132" viewBox="0 0 120 120" className="donut-svg">
+                          <circle cx="60" cy="60" r={r} fill="none" stroke="#e2e8f0" strokeWidth="14" />
+                          <circle
+                            cx="60" cy="60" r={r} fill="none" stroke="#10b981" strokeWidth="14"
+                            strokeDasharray={`${lenDel} ${c}`} strokeDashoffset="0"
+                            transform="rotate(-90 60 60)"
+                          />
+                          <circle
+                            cx="60" cy="60" r={r} fill="none" stroke="#f59e0b" strokeWidth="14"
+                            strokeDasharray={`${lenRoad} ${c}`} strokeDashoffset={-lenDel}
+                            transform="rotate(-90 60 60)"
+                          />
+                          <circle
+                            cx="60" cy="60" r={r} fill="none" stroke="#2563eb" strokeWidth="14"
+                            strokeDasharray={`${lenWh} ${c}`} strokeDashoffset={-(lenDel + lenRoad)}
+                            transform="rotate(-90 60 60)"
+                          />
+                          <text x="60" y="57" textAnchor="middle" className="donut-center-num">{dp.total}</text>
+                          <text x="60" y="72" textAnchor="middle" className="donut-center-lbl">Total Bills</text>
+                        </svg>
+                        <div className="donut-legend-list">
+                          <div className="donut-legend-item">
+                            <span className="legend-dot" style={{ background: '#10b981' }}></span>
+                            <span>Delivered</span>
+                            <b>{dp.delivered} ({Math.round(pDel)}%)</b>
+                          </div>
+                          <div className="donut-legend-item">
+                            <span className="legend-dot" style={{ background: '#f59e0b' }}></span>
+                            <span>On Road (Dispatched)</span>
+                            <b>{dp.dispatched} ({Math.round(pRoad)}%)</b>
+                          </div>
+                          <div className="donut-legend-item">
+                            <span className="legend-dot" style={{ background: '#2563eb' }}></span>
+                            <span>In Godown</span>
+                            <b>{dp.in_warehouse} ({Math.round(pWh)}%)</b>
+                          </div>
+                          <div className="donut-return-pill">
+                            Physical Bills Returned: <b>{dp.returned_physical}</b> · With Driver: <b className="text-orange">{dp.with_driver}</b>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </section>
+              </div>
+
+              {/* Visual Charts Grid: Row 2 (Outstanding Aging + Area-Wise Revenue) */}
+              <div className="charts-grid mt-3">
+                {/* 3. Outstanding Aging Breakdown */}
+                <section className="panel chart-card compact-chart">
+                  <div className="panel-head compact-head">
+                    <div>
+                      <h2>Outstanding Aging (Baaqi Age Buckets)</h2>
+                      <p>Identify overdue receivables by age window</p>
+                    </div>
+                  </div>
+                  <div className="payment-modes-list">
+                    {[
+                      { label: '0 – 7 Days (Current)', val: Number(agingData?.days_0_7 || 0), color: '#2563eb' },
+                      { label: '8 – 15 Days', val: Number(agingData?.days_8_15 || 0), color: '#f59e0b' },
+                      { label: '16 – 30 Days', val: Number(agingData?.days_16_30 || 0), color: '#ea580c' },
+                      { label: '30+ Days (Overdue)', val: Number(agingData?.days_30_plus || 0), color: '#ef4444' }
+                    ].map((b, idx) => {
+                      const maxAge = Math.max(Number(agingData?.total || 1), 1);
+                      const pct = Math.round((b.val / maxAge) * 100);
+                      return (
+                        <div className="mode-row" key={idx}>
+                          <div className="mode-meta">
+                            <b>{b.label}</b>
+                            <span>{money(b.val)} ({pct}%)</span>
+                          </div>
+                          <div className="progress-track">
+                            <div className="progress-fill" style={{ width: `${pct}%`, background: b.color }}></div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 4. Area-Wise Revenue vs Outstanding */}
+                <section className="panel chart-card compact-chart">
+                  <div className="panel-head compact-head">
+                    <div>
+                      <h2>Area-Wise Freight & Collections</h2>
+                      <p>Collected vs Outstanding across top delivery areas</p>
+                    </div>
+                  </div>
+                  <div className="payment-modes-list">
+                    {(areaPerfData || []).slice(0, 5).map((a, idx) => {
+                      const tot = Math.max(Number(a.total_freight), 1);
+                      const colPct = Math.round((Number(a.collected) / tot) * 100);
+                      return (
+                        <div className="mode-row" key={idx}>
+                          <div className="mode-meta">
+                            <b>{a.area} <small className="text-muted">({a.total_shipments} bills)</small></b>
+                            <span>{money(a.collected)} / {money(a.total_freight)} ({colPct}%)</span>
+                          </div>
+                          <div className="progress-track">
+                            <div className="progress-fill cash" style={{ width: `${colPct}%` }}></div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {areaPerfData.length === 0 && <div className="empty">No area performance data yet.</div>}
+                  </div>
+                </section>
+              </div>
+
+              {/* Visual Charts Grid: Row 3 (Payment Modes + Top Customers) */}
+              <div className="charts-grid mt-3">
+                {/* 5. Payment Modes Split */}
                 <section className="panel chart-card compact-chart">
                   <div className="panel-head compact-head">
                     <div>
                       <h2>Payment Mode Breakdown</h2>
-                      <p>How your customers pay</p>
+                      <p>Cash vs UPI & Bank Transfer share</p>
                     </div>
                   </div>
                   <div className="payment-modes-list">
@@ -2510,10 +2712,8 @@ export default function App() {
                       </div>
                     ))}
                   </div>
-
-                  {/* Top Areas Ranking */}
                   <div className="top-areas-box mt-3">
-                    <b>Top Delivery Routes</b>
+                    <b>Busiest Delivery Routes</b>
                     <div className="top-areas-tags">
                       {(insights?.top_areas || []).map((a, i) => (
                         <span className="area-rank-tag" key={i}>
@@ -2521,6 +2721,37 @@ export default function App() {
                         </span>
                       ))}
                     </div>
+                  </div>
+                </section>
+
+                {/* 6. Top Customers Leaderboard */}
+                <section className="panel chart-card compact-chart">
+                  <div className="panel-head compact-head">
+                    <div>
+                      <h2>Top Customers by Freight Volume</h2>
+                      <p>Highest billing parties on your platform</p>
+                    </div>
+                  </div>
+                  <div className="tablewrap">
+                    <table>
+                      <thead>
+                        <tr><th>Customer</th><th>Bookings</th><th>Billed</th><th>Collected</th></tr>
+                      </thead>
+                      <tbody>
+                        {(insights?.top_customers || []).length > 0 ? (
+                          (insights?.top_customers || []).map((tc, idx) => (
+                            <tr key={idx}>
+                              <td><b>{tc.name}</b></td>
+                              <td>{tc.bookings}</td>
+                              <td>{money(tc.billed)}</td>
+                              <td className="text-green">{money(tc.collected)}</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan={4} className="empty">No customer billing data yet.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 </section>
               </div>
