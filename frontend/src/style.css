@@ -103,8 +103,10 @@ html, body {
 }
 
 .shell.sidebar-collapsed .brand {
-  padding: 0 4px 18px;
+  padding: 0 4px 14px;
   justify-content: center;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .brand {
@@ -115,23 +117,21 @@ html, body {
   position: relative;
 }
 
-.brand-logo-wrap {
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 6px 10px;
+.brand-logo-img {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.brand-logo-img {
   width: 100%;
-  max-height: 58px;
+  max-height: 68px;
   object-fit: contain;
   display: block;
+}
+
+.brand-logo-mini {
+  width: 44px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
 }
 
 .brandmark {
