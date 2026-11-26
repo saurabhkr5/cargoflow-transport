@@ -56,6 +56,7 @@ interface Bill {
   id: number;
   bill_number: string;
   booking_id: number;
+  booking_date?: string;
   total_freight: number;
   paid: number;
   outstanding: number;
@@ -64,7 +65,11 @@ interface Bill {
   bill_return_status: string;
   lifecycle_status: string;
   receiver: string;
+  receiver_mobile?: string;
   sender: string;
+  sender_mobile?: string;
+  booking_party_id?: number;
+  booking_party_name?: string;
   area: string;
   city: string;
   goods_description: string;
@@ -75,6 +80,50 @@ interface Bill {
   created_at: string;
   pod_receiver_name?: string;
   pod_remarks?: string;
+}
+
+interface Vehicle {
+  id: number;
+  vehicle_number: string;
+  vehicle_type: string;
+  driver_name: string;
+  driver_mobile: string;
+  is_active: boolean;
+}
+
+interface DispatchReturnSummary {
+  runsheet_id: number;
+  runsheet_number: string;
+  date: string;
+  vehicle_number: string;
+  driver_name: string;
+  driver_mobile: string;
+  route_area: string;
+  status: string;
+  total_bills: number;
+  bills_returned: number;
+  bills_pending: number;
+  items: Array<{
+    runsheet_item_id: number;
+    bill_id: number;
+    bill_number: string;
+    booking_number: string;
+    receiver: string;
+    receiver_mobile?: string;
+    delivery_area: string;
+    destination_city: string;
+    total_freight: number;
+    paid: number;
+    outstanding: number;
+    payment_terms: string;
+    payment_status: string;
+    delivery_status: string;
+    item_delivery_status: string;
+    bill_return_status: string;
+    physical_returned: boolean;
+    pod_receiver_name?: string;
+    pod_remarks?: string;
+  }>;
 }
 
 interface DashboardSummary {
@@ -91,6 +140,10 @@ interface DashboardSummary {
   delivered_bills: number;
   unreturned_bills: number;
   pending_cash_verification: number;
+  active_dispatches?: number;
+  ready_for_dispatch_bills?: number;
+  bills_awaiting_reconciliation?: number;
+  pending_cash_count?: number;
 }
 
 interface Runsheet {
@@ -169,36 +222,68 @@ export default function App() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [insights, setInsights] = useState<ReportInsights | null>(null);
   const [warehouseData, setWarehouseData] = useState<any>(null);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [dispatchReturns, setDispatchReturns] = useState<DispatchReturnSummary[]>([]);
   
   // UI & View Adjustments
   const [query, setQuery] = useState('');
   const [deliveryFilter, setDeliveryFilter] = useState('ALL');
   const [paymentFilter, setPaymentFilter] = useState('ALL');
+  const [billDateFrom, setBillDateFrom] = useState('');
+  const [billDateTo, setBillDateTo] = useState('');
+  const [dashboardDateFilter, setDashboardDateFilter] = useState<'ALL' | 'TODAY' | '7D' | '30D'>('ALL');
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [activeRole, setActiveRole] = useState<'Admin' | 'Booking Clerk' | 'Cashier' | 'Driver'>('Admin');
   
   // User Screen Adjustable Controls
   const [zoomScale, setZoomScale] = useState<number>(() => {
     const saved = localStorage.getItem('cf_zoom');
-    return saved ? Number(saved) : 90; // Default to 90% for clean screen fit
+    return saved ? Number(saved) : 95;
   });
   const [isCompact, setIsCompact] = useState<boolean>(() => {
     const saved = localStorage.getItem('cf_compact');
-    return saved !== null ? saved === 'true' : true;
+    return saved !== null ? saved === 'true' : false;
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
 
-  // Modals state
+  // Modals & Detail States
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
+  const [billDetailData, setBillDetailData] = useState<any>(null);
   const [paymentModalBill, setPaymentModalBill] = useState<Bill | null>(null);
-  const [podModalBill, setPodModalBill] = useState<Bill | null>(null);
+  const [podModalBill, setPodModalBill] = useState<any | null>(null);
   const [createRunsheetOpen, setCreateRunsheetOpen] = useState(false);
   const [runsheetSelectedBills, setRunsheetSelectedBills] = useState<number[]>([]);
+  const [expandedRunsheetId, setExpandedRunsheetId] = useState<number | null>(null);
+  const [loadingListOpen, setLoadingListOpen] = useState(false);
+  const [warehouseAreaFilter, setWarehouseAreaFilter] = useState<string>('ALL');
+  const [returnsDispatchFilter, setReturnsDispatchFilter] = useState<string>('ALL');
 
-  // Search & Autocomplete for Bookings
+  // Customer Management States
+  const [customerFilterQuery, setCustomerFilterQuery] = useState('');
+  const [selectedCustomerProfile, setSelectedCustomerProfile] = useState<Customer | null>(null);
+  const [customerSummaryData, setCustomerSummaryData] = useState<any>(null);
+  const [newCustomerDraft, setNewCustomerDraft] = useState({ name: '', mobile: '', email: '' });
+  const [newCustomerAddresses, setNewCustomerAddresses] = useState<Address[]>([
+    { label: 'Main Office / Shop', address_line: '', city: 'Mumbai', area: '', postal_code: '', is_default: true }
+  ]);
+  const [addAddressOpen, setAddAddressOpen] = useState(false);
+
+  // Search & Autocomplete for Bookings (Separate Booking Customer, Sender, Receiver, Payer)
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerSuggestions, setCustomerSuggestions] = useState<Customer[]>([]);
   const [selectedBookingCustomer, setSelectedBookingCustomer] = useState<Customer | null>(null);
+  const [senderNameInput, setSenderNameInput] = useState('');
+  const [senderMobileInput, setSenderMobileInput] = useState('');
+  const [receiverNameInput, setReceiverNameInput] = useState('');
+  const [receiverMobileInput, setReceiverMobileInput] = useState('');
+  const [deliveryAddressInput, setDeliveryAddressInput] = useState('');
+  const [deliveryAreaInput, setDeliveryAreaInput] = useState('');
+  const [destinationCityInput, setDestinationCityInput] = useState('Mumbai');
+  const [paymentTermsInput, setPaymentTermsInput] = useState('To Pay');
+  const [payerMode, setPayerMode] = useState<'Receiver' | 'Sender' | 'Booking Customer' | 'Custom'>('Receiver');
+  const [customPayerName, setCustomPayerName] = useState('');
+  const [bookingPreviewOpen, setBookingPreviewOpen] = useState(false);
+  const [lastCreatedBill, setLastCreatedBill] = useState<{ bill_number: string; total_amount: number } | null>(null);
 
   // New Booking Dynamic Items & Auto-Calculations
   const [bookingItems, setBookingItems] = useState<GoodsItemRow[]>([
@@ -217,6 +302,8 @@ export default function App() {
     fetch(`${API}/goods`).then(r => r.json()).then(d => setGoodsCatalog(Array.isArray(d) ? d : [])).catch(() => setGoodsCatalog([]));
     fetch(`${API}/warehouse/inventory`).then(r => r.json()).then(d => setWarehouseData(d && !d.detail ? d : null)).catch(() => {});
     fetch(`${API}/dispatch/runsheets`).then(r => r.json()).then(d => setRunsheets(Array.isArray(d) ? d : [])).catch(() => setRunsheets([]));
+    fetch(`${API}/dispatch/vehicles`).then(r => r.json()).then(d => setVehicles(Array.isArray(d) ? d : [])).catch(() => setVehicles([]));
+    fetch(`${API}/returns/dispatches`).then(r => r.json()).then(d => setDispatchReturns(Array.isArray(d) ? d : [])).catch(() => setDispatchReturns([]));
     fetch(`${API}/payments/collections-summary`).then(r => r.json()).then(d => setPayments(Array.isArray(d?.payments) ? d.payments : [])).catch(() => setPayments([]));
   };
 
@@ -272,18 +359,30 @@ export default function App() {
     return itemsSubtotal + (Number(loadingCharge) || 0) + (Number(deliveryFee) || 0);
   }, [itemsSubtotal, loadingCharge, deliveryFee]);
 
-  // Handle Goods Item Row Changes
+  // Handle Goods Item Row Changes (Fixed bidirectional Qty <-> Rate <-> Amount sync)
   const updateItemRow = (index: number, field: keyof GoodsItemRow, value: any) => {
     const updated = [...bookingItems];
-    updated[index] = { ...updated[index], [field]: value };
-    
-    if (field === 'quantity' || field === 'item_rate') {
-      const q = field === 'quantity' ? Number(value) : updated[index].quantity;
-      const r = field === 'item_rate' ? Number(value) : updated[index].item_rate;
-      if (r > 0) {
-        updated[index].total_amount = q * r;
+    const current = { ...updated[index], [field]: value };
+
+    const qty = Math.max(0, Number(field === 'quantity' ? value : current.quantity) || 0);
+    const rate = Math.max(0, Number(field === 'item_rate' ? value : current.item_rate) || 0);
+    const total = Math.max(0, Number(field === 'total_amount' ? value : current.total_amount) || 0);
+
+    if (field === 'quantity') {
+      if (rate > 0) {
+        current.total_amount = Math.round(qty * rate * 100) / 100;
+      } else if (total > 0 && qty > 0) {
+        current.item_rate = Math.round((total / qty) * 100) / 100;
+      }
+    } else if (field === 'item_rate') {
+      current.total_amount = Math.round(qty * rate * 100) / 100;
+    } else if (field === 'total_amount') {
+      if (qty > 0) {
+        current.item_rate = Math.round((total / qty) * 100) / 100;
       }
     }
+
+    updated[index] = current;
     setBookingItems(updated);
   };
 
@@ -302,44 +401,161 @@ export default function App() {
     setBookingItems(bookingItems.filter((_, i) => i !== index));
   };
 
-  // Filtered Bills
+  // Resolved Payer Name
+  const resolvedPayerName = useMemo(() => {
+    if (payerMode === 'Receiver') return receiverNameInput.trim() || 'Receiver';
+    if (payerMode === 'Sender') return senderNameInput.trim() || 'Sender';
+    if (payerMode === 'Booking Customer') return selectedBookingCustomer?.name || 'Booking Customer';
+    return customPayerName.trim() || 'Receiver';
+  }, [payerMode, receiverNameInput, senderNameInput, selectedBookingCustomer, customPayerName]);
+
+  // Duplicate Customer Warnings
+  const duplicateMatches = useMemo(() => {
+    const n = newCustomerDraft.name.trim().toLowerCase();
+    const m = newCustomerDraft.mobile.trim();
+    const em = newCustomerDraft.email.trim().toLowerCase();
+    if (!n && !m && !em) return [];
+    return customers.filter(c => {
+      const nameHit = n.length >= 3 && c.name.toLowerCase().includes(n);
+      const mobHit = m.length >= 5 && c.mobile && c.mobile.includes(m);
+      const emailHit = em.length >= 4 && c.email && c.email.toLowerCase() === em;
+      return Boolean(nameHit || mobHit || emailHit);
+    }).slice(0, 3);
+  }, [customers, newCustomerDraft]);
+
+  // Filtered Customers
+  const filteredCustomers = useMemo(() => {
+    const q = customerFilterQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      (c.mobile && c.mobile.toLowerCase().includes(q)) ||
+      (c.email && c.email.toLowerCase().includes(q)) ||
+      c.customer_code.toLowerCase().includes(q) ||
+      (c.gst_number && c.gst_number.toLowerCase().includes(q))
+    );
+  }, [customers, customerFilterQuery]);
+
+  // Dashboard Date-Filtered Recent Bills
+  const dashboardRecentBills = useMemo(() => {
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    return bills.filter(b => {
+      if (dashboardDateFilter === 'ALL') return true;
+      const bDateStr = (b.booking_date || b.created_at || '').slice(0, 10);
+      if (!bDateStr) return true;
+      if (dashboardDateFilter === 'TODAY') return bDateStr === todayStr;
+      const diffDays = (now.getTime() - new Date(bDateStr).getTime()) / (1000 * 60 * 60 * 24);
+      if (dashboardDateFilter === '7D') return diffDays <= 7;
+      if (dashboardDateFilter === '30D') return diffDays <= 30;
+      return true;
+    }).slice(0, 8);
+  }, [bills, dashboardDateFilter]);
+
+  // Filtered Bills (Bill Register)
   const filteredBills = useMemo(() => {
     return bills.filter(b => {
-      const matchQ = !query || 
-        b.bill_number.toLowerCase().includes(query.toLowerCase()) ||
-        b.receiver.toLowerCase().includes(query.toLowerCase()) ||
-        b.sender.toLowerCase().includes(query.toLowerCase()) ||
-        b.area.toLowerCase().includes(query.toLowerCase());
+      const ql = query.trim().toLowerCase();
+      const matchQ = !ql ||
+        b.bill_number.toLowerCase().includes(ql) ||
+        b.receiver.toLowerCase().includes(ql) ||
+        b.sender.toLowerCase().includes(ql) ||
+        (b.booking_party_name && b.booking_party_name.toLowerCase().includes(ql)) ||
+        (b.sender_mobile && b.sender_mobile.toLowerCase().includes(ql)) ||
+        (b.receiver_mobile && b.receiver_mobile.toLowerCase().includes(ql)) ||
+        b.area.toLowerCase().includes(ql) ||
+        b.city.toLowerCase().includes(ql);
       
       const matchDel = deliveryFilter === 'ALL' || b.delivery_status === deliveryFilter;
       const matchPay = paymentFilter === 'ALL' || b.payment_status === paymentFilter;
-      
-      return matchQ && matchDel && matchPay;
+
+      const bDate = (b.booking_date || b.created_at || '').slice(0, 10);
+      const matchFrom = !billDateFrom || (bDate && bDate >= billDateFrom);
+      const matchTo = !billDateTo || (bDate && bDate <= billDateTo);
+
+      return matchQ && matchDel && matchPay && matchFrom && matchTo;
     });
-  }, [bills, query, deliveryFilter, paymentFilter]);
+  }, [bills, query, deliveryFilter, paymentFilter, billDateFrom, billDateTo]);
+
+  // Open Detailed Bill Modal (fetches full lifecycle, runsheet & audit history)
+  const openBillDetail = async (b: Bill) => {
+    setSelectedBill(b);
+    setBillDetailData(null);
+    try {
+      const r = await fetch(`${API}/bills/${b.bill_number}`);
+      if (r.ok) {
+        const d = await r.json();
+        setBillDetailData(d);
+      }
+    } catch {
+      // Fallback to summary bill fields already displayed
+    }
+  };
+
+  // Select Customer to view profile, bookings & balance
+  const selectCustomerProfile = async (c: Customer) => {
+    setSelectedCustomerProfile(c);
+    setCustomerSummaryData(null);
+    try {
+      const r = await fetch(`${API}/customers/${c.id}/summary`);
+      if (r.ok) {
+        const d = await r.json();
+        setCustomerSummaryData(d);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  // Add Extra Address to Existing Customer
+  const handleAddCustomerAddress = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedCustomerProfile) return;
+    const fd = new FormData(e.currentTarget);
+    const payload = {
+      label: String(fd.get('label') || 'Branch / Godown'),
+      address_line: String(fd.get('address_line')),
+      area: String(fd.get('area')),
+      city: String(fd.get('city') || 'Mumbai'),
+      postal_code: String(fd.get('postal_code') || '') || null,
+      is_default: false
+    };
+    try {
+      const r = await fetch(`${API}/customers/${selectedCustomerProfile.id}/addresses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) throw new Error('Could not add address');
+      showNotice('New delivery/office address saved to customer!');
+      setAddAddressOpen(false);
+      loadData();
+      const updatedRes = await fetch(`${API}/customers/${selectedCustomerProfile.id}`);
+      if (updatedRes.ok) setSelectedCustomerProfile(await updatedRes.json());
+    } catch (err: any) {
+      showNotice(err.message, 'error');
+    }
+  };
 
   // Handle Customer Form Submit
   const handleCreateCustomer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const validAddresses = newCustomerAddresses.filter(a => a.address_line.trim() && a.area.trim());
+    if (validAddresses.length === 0) {
+      showNotice('Please enter at least one complete address and area', 'error');
+      return;
+    }
+
     const payload = {
       name: String(fd.get('name')),
       customer_type: String(fd.get('customer_type')),
-      mobile: String(fd.get('mobile') || '') || null,
-      email: String(fd.get('email') || '') || null,
-      gst_number: String(fd.get('gst_number') || '') || null,
+      mobile: String(fd.get('mobile') || '').trim() || null,
+      email: String(fd.get('email') || '').trim() || null,
+      gst_number: String(fd.get('gst_number') || '').trim() || null,
       credit_limit: Number(fd.get('credit_limit')) || 50000,
-      notes: String(fd.get('notes') || '') || null,
-      addresses: [
-        {
-          label: 'Main Office/Shop',
-          address_line: String(fd.get('address_line')),
-          city: String(fd.get('city')),
-          area: String(fd.get('area')),
-          postal_code: String(fd.get('postal_code') || '') || null,
-          is_default: true
-        }
-      ]
+      notes: String(fd.get('notes') || '').trim() || null,
+      addresses: validAddresses
     };
 
     try {
@@ -350,39 +566,43 @@ export default function App() {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || 'Failed to save customer');
-      showNotice(`Customer "${d.name}" saved! Code: ${d.customer_code}`);
+      showNotice(`Customer "${d.name}" registered! Internal ID: ${d.customer_code}`);
       (e.target as HTMLFormElement).reset();
+      setNewCustomerDraft({ name: '', mobile: '', email: '' });
+      setNewCustomerAddresses([
+        { label: 'Main Office / Shop', address_line: '', city: 'Mumbai', area: '', postal_code: '', is_default: true }
+      ]);
       loadData();
+      selectCustomerProfile(d);
     } catch (err: any) {
       showNotice(err.message, 'error');
     }
   };
 
-  // Handle Booking Form Submit with Multiple Goods & Auto-Calculations
-  const handleCreateBooking = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // Handle Booking Form Submit (Supports Save, Save & Print)
+  const submitBookingAction = async (mode: 'save' | 'print') => {
     if (!selectedBookingCustomer) {
-      showNotice('Please search and select the sender (Bhejne Wala) first', 'error');
+      showNotice('Please select a Booking Customer (Account / Party) first', 'error');
+      return;
+    }
+    if (!senderNameInput.trim() || !receiverNameInput.trim() || !deliveryAddressInput.trim() || !deliveryAreaInput.trim()) {
+      showNotice('Please complete Sender, Receiver, Delivery Address, and Delivery Area', 'error');
       return;
     }
     if (bookingItems.length === 0 || !bookingItems[0].goods_name.trim()) {
-      showNotice('Please enter at least one type of good', 'error');
+      showNotice('Please enter at least one goods item', 'error');
       return;
     }
 
-    const fd = new FormData(e.currentTarget);
-    const terms = String(fd.get('payment_terms'));
-    const payer = String(fd.get('payer_name'));
-
     const payload = {
       booking_party_id: selectedBookingCustomer.id,
-      sender_name: String(fd.get('sender_name')),
-      sender_mobile: String(fd.get('sender_mobile') || '') || null,
-      receiver_name: String(fd.get('receiver_name')),
-      receiver_mobile: String(fd.get('receiver_mobile') || '') || null,
-      delivery_address: String(fd.get('delivery_address')),
-      destination_city: String(fd.get('destination_city')),
-      delivery_area: String(fd.get('delivery_area')),
+      sender_name: senderNameInput.trim(),
+      sender_mobile: senderMobileInput.trim() || null,
+      receiver_name: receiverNameInput.trim(),
+      receiver_mobile: receiverMobileInput.trim() || null,
+      delivery_address: deliveryAddressInput.trim(),
+      destination_city: destinationCityInput.trim() || 'Mumbai',
+      delivery_area: deliveryAreaInput.trim(),
       quantity: totalPackagesCount,
       weight_kg: optionalWeight.trim() ? Number(optionalWeight) : null,
       items: bookingItems.map(it => ({
@@ -397,8 +617,8 @@ export default function App() {
       loading_charges: Number(loadingCharge) || 0,
       delivery_charges: Number(deliveryFee) || 0,
       freight: grandTotalAmount,
-      payment_terms: terms,
-      payer_name: payer
+      payment_terms: paymentTermsInput,
+      payer_name: resolvedPayerName
     };
 
     try {
@@ -409,17 +629,32 @@ export default function App() {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || 'Could not create booking');
-      showNotice(`Booking Done! Bill: ${d.bill_number} · Total: ${money(d.total_amount)}`);
-      (e.target as HTMLFormElement).reset();
+      showNotice(`Booking Saved! Bill: ${d.bill_number} · Total: ${money(d.total_amount)}`);
+      setLastCreatedBill({ bill_number: d.bill_number, total_amount: d.total_amount });
+      setBookingPreviewOpen(false);
       setSelectedBookingCustomer(null);
       setCustomerSearch('');
+      setSenderNameInput('');
+      setSenderMobileInput('');
+      setReceiverNameInput('');
+      setReceiverMobileInput('');
+      setDeliveryAddressInput('');
+      setDeliveryAreaInput('');
       setBookingItems([{ goods_name: 'Grocery & FMCG', package_type: 'Carton', quantity: 10, item_rate: 100, total_amount: 1000 }]);
       setOptionalWeight('');
       loadData();
-      setPage('Bill Register');
+
+      if (mode === 'print') {
+        window.open(`${API}/bills/${d.bill_number}/pdf`, '_blank');
+      }
     } catch (err: any) {
       showNotice(err.message, 'error');
     }
+  };
+
+  const handleCreateBooking = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await submitBookingAction('save');
   };
 
   // Handle Payment Submit
@@ -452,21 +687,25 @@ export default function App() {
     }
   };
 
-  // Handle POD Reconciliation
+  // Handle Bill Return & Reconciliation (Actual company workflow: driver brings ALL bills back)
   const handleReconcilePOD = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!podModalBill) return;
     const fd = new FormData(e.currentTarget);
     const payAmt = Number(fd.get('payment_amount')) || 0;
+    const outcome = String(fd.get('delivery_status') || 'Delivered');
+    const physicalReturned = fd.get('physical_bill_returned') === 'on';
+    const podCollected = outcome === 'Delivered' && fd.get('pod_collected') === 'on';
 
     const payload = {
-      bill_id: podModalBill.id,
-      delivery_status: 'Delivered',
-      pod_collected: true,
-      receiver_name: String(fd.get('receiver_name')),
-      remarks: String(fd.get('remarks')),
+      bill_id: podModalBill.bill_id || podModalBill.id,
+      delivery_status: outcome,
+      pod_collected: podCollected,
+      physical_bill_returned: physicalReturned,
+      receiver_name: String(fd.get('receiver_name') || ''),
+      remarks: String(fd.get('remarks') || ''),
       payment_amount: payAmt,
-      payment_method: 'Cash'
+      payment_method: String(fd.get('payment_method') || 'Cash')
     };
 
     try {
@@ -476,8 +715,8 @@ export default function App() {
         body: JSON.stringify(payload)
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || 'Verification failed');
-      showNotice(`Bill ${podModalBill.bill_number} marked Delivered with Signed Proof!`);
+      if (!r.ok) throw new Error(d.detail || 'Reconciliation failed');
+      showNotice(`Bill ${podModalBill.bill_number} reconciled: ${d.delivery_status} (${d.bill_return_status})`);
       setPodModalBill(null);
       loadData();
     } catch (err: any) {
@@ -537,12 +776,12 @@ export default function App() {
     }
   };
 
-  // Friendly Stat Cards
+  // Clean Enterprise Summary Cards
   const statCards = [
-    { title: 'Total Bookings', value: summary?.bookings ?? '—', sub: 'Total parcels booked', icon: PackagePlus, color: 'blue' },
-    { title: 'Total Billed Amount', value: summary ? money(summary.total_freight) : '—', sub: 'Total transport charges', icon: IndianRupee, color: 'purple' },
-    { title: 'Money Collected', value: summary ? money(summary.collected) : '—', sub: 'Received in cash/online', icon: CheckCircle2, color: 'green' },
-    { title: 'Pending to Collect', value: summary ? money(summary.outstanding) : '—', sub: `${summary?.unpaid_bills ?? 0} bills pending (Baaqi)`, icon: CircleAlert, color: 'orange' },
+    { title: 'Total Bookings', value: summary?.bookings ?? '—', sub: `${summary?.customers ?? 0} registered parties · ${summary?.bills ?? 0} bills`, icon: PackagePlus, color: 'blue' },
+    { title: 'Total Freight Billed', value: summary ? money(summary.total_freight) : '—', sub: 'Gross transport billing', icon: IndianRupee, color: 'purple' },
+    { title: 'Money Collected', value: summary ? money(summary.collected) : '—', sub: 'Cash, UPI & bank receipts', icon: CheckCircle2, color: 'green' },
+    { title: 'Outstanding Amount', value: summary ? money(summary.outstanding) : '—', sub: `${(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} bills pending collection`, icon: CircleAlert, color: 'orange' },
   ];
 
   return (
@@ -575,7 +814,7 @@ export default function App() {
 
             const displayLabel = 
               label === 'Outstanding' ? 'Pending Balance' :
-              label === 'Bill Returns' ? 'Delivery Proofs' :
+              label === 'Bill Returns' ? 'Bill Returns & Reconciliation' :
               label === 'Collections' ? 'Cashier Desk' : label;
 
             return (
@@ -621,7 +860,7 @@ export default function App() {
           <div className="breadcrumb">
             <span className="crumb">Office Workspace</span>
             <span className="slash">/</span>
-            <b>{page}</b>
+            <b>{page === 'Bill Returns' ? 'Bill Returns & Reconciliation' : page}</b>
           </div>
 
           <div className="topright">
@@ -671,25 +910,25 @@ export default function App() {
 
           {/* Module 1: Overview */}
           {page === 'Overview' && (
-            <>
+            <div className="page-enter">
               <div className="welcome compact-welcome">
                 <div>
-                  <h1>Daily Transport Summary</h1>
-                  <p>Track goods booked, godown staging, delivery trips, and pending cash collections.</p>
+                  <h1>Transport Operations Dashboard</h1>
+                  <p>Live operational overview from bookings, godown staging, dispatches, returns, and cash ledger.</p>
                 </div>
                 <div className="datechip">
-                  <Calendar size={13}/>
+                  <Calendar size={14}/>
                   {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
                 </div>
               </div>
 
-              {/* Stat Cards in tight row */}
+              {/* 4 Clean Summary Cards */}
               <div className="stats compact-stats">
                 {statCards.map((c, i) => (
                   <div className="stat" key={i}>
                     <div className="stat-top">
                       <span>{c.title}</span>
-                      <div className={`stat-icon ${c.color}`}><c.icon size={16} /></div>
+                      <div className={`stat-icon ${c.color}`}><c.icon size={17} /></div>
                     </div>
                     <strong>{c.value}</strong>
                     <small>{c.sub}</small>
@@ -697,40 +936,81 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Urgent Action Row */}
-              <div className="attention-bar compact-att">
-                <div className="att-item">
-                  <Warehouse size={15} className="text-blue" />
-                  <span><b>{summary?.in_warehouse_bills ?? 0}</b> parcels in godown</span>
-                  <button className="link-btn" onClick={() => setPage('Warehouse')}>Load & Send →</button>
+              {/* Operational Summary (7 Live DB Metrics) */}
+              <section className="panel mt-3">
+                <div className="panel-head compact-head">
+                  <div>
+                    <h2>Operational Summary</h2>
+                    <p>Real-time pipeline across warehouse, dispatch, bill returns, and cashier verification</p>
+                  </div>
                 </div>
-                <div className="att-item">
-                  <ClipboardCheck size={15} className="text-orange" />
-                  <span><b>{summary?.unreturned_bills ?? 0}</b> bills waiting for signed proof</span>
-                  <button className="link-btn" onClick={() => setPage('Bill Returns')}>Verify Proof →</button>
+                <div className="ops-summary-grid">
+                  <button className="ops-tile" onClick={() => setPage('Warehouse')}>
+                    <span className="ops-label">Goods Pending Sorting</span>
+                    <strong className="text-blue">{summary?.in_warehouse_bills ?? 0}</strong>
+                    <small>In godown awaiting sorting</small>
+                  </button>
+                  <button className="ops-tile" onClick={() => setPage('Warehouse')}>
+                    <span className="ops-label">Ready for Dispatch</span>
+                    <strong className="text-blue">{summary?.ready_for_dispatch_bills ?? summary?.in_warehouse_bills ?? 0}</strong>
+                    <small>Staged for vehicle loading</small>
+                  </button>
+                  <button className="ops-tile" onClick={() => setPage('Dispatch')}>
+                    <span className="ops-label">Active Dispatches</span>
+                    <strong className="text-purple">{summary?.active_dispatches ?? runsheets.filter(r => r.status === 'Dispatched').length}</strong>
+                    <small>Vehicles currently on road</small>
+                  </button>
+                  <button className="ops-tile" onClick={() => setPage('Bill Returns')}>
+                    <span className="ops-label">Physical Bills Awaiting Return</span>
+                    <strong className="text-orange">{summary?.unreturned_bills ?? 0}</strong>
+                    <small>Out with drivers</small>
+                  </button>
+                  <button className="ops-tile" onClick={() => setPage('Bill Returns')}>
+                    <span className="ops-label">Bills Awaiting Reconciliation</span>
+                    <strong className="text-orange">{summary?.bills_awaiting_reconciliation ?? summary?.unreturned_bills ?? 0}</strong>
+                    <small>Pending office check-in</small>
+                  </button>
+                  <button className="ops-tile" onClick={() => setPage('Outstanding')}>
+                    <span className="ops-label">Outstanding Collections</span>
+                    <strong className="text-orange">{money(summary?.outstanding ?? 0)}</strong>
+                    <small>{(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} unpaid/partial bills</small>
+                  </button>
+                  <button className="ops-tile" onClick={() => setPage('Collections')}>
+                    <span className="ops-label">Cash Awaiting Verification</span>
+                    <strong className="text-green">{money(summary?.pending_cash_verification ?? 0)}</strong>
+                    <small>{summary?.pending_cash_count ?? 0} driver deposits</small>
+                  </button>
                 </div>
-                <div className="att-item">
-                  <IndianRupee size={15} className="text-green" />
-                  <span><b>{money(summary?.pending_cash_verification ?? 0)}</b> driver cash waiting</span>
-                  <button className="link-btn" onClick={() => setPage('Collections')}>Check Cash →</button>
-                </div>
-              </div>
+              </section>
 
-              {/* Grid: Recent Bills & Quick Actions */}
-              <div className="section-grid">
+              {/* Grid: Recent Bills with Date Filters & Quick Actions */}
+              <div className="section-grid mt-3">
                 <section className="panel">
                   <div className="panel-head">
                     <div>
                       <h2>Recent Bills Generated</h2>
-                      <p>Latest transport bills issued today</p>
+                      <p>Filter recent transport bills by date range</p>
                     </div>
-                    <button className="textbtn" onClick={() => setPage('Bill Register')}>
-                      See all bills <ArrowUpRight size={14} />
-                    </button>
+                    <div className="row-actions">
+                      <div className="filter-group">
+                        {([['ALL', 'All'], ['TODAY', 'Today'], ['7D', '7 Days'], ['30D', '30 Days']] as const).map(([k, lbl]) => (
+                          <button
+                            key={k}
+                            className={`filter-pill-sm ${dashboardDateFilter === k ? 'active' : ''}`}
+                            onClick={() => setDashboardDateFilter(k)}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                      <button className="textbtn" onClick={() => setPage('Bill Register')}>
+                        See all <ArrowUpRight size={14} />
+                      </button>
+                    </div>
                   </div>
                   <BillTable 
-                    bills={bills.slice(0, 5)} 
-                    onView={setSelectedBill} 
+                    bills={dashboardRecentBills} 
+                    onView={openBillDetail} 
                     onPay={setPaymentModalBill} 
                     onReconcile={setPodModalBill} 
                     compactHeight={true}
@@ -741,7 +1021,7 @@ export default function App() {
                   <div className="panel-head">
                     <div>
                       <h2>Quick Operations</h2>
-                      <p>Daily clerk actions</p>
+                      <p>Daily desk shortcuts</p>
                     </div>
                   </div>
                   <div className="quick-actions-list">
@@ -757,15 +1037,15 @@ export default function App() {
                       <div className="q-icon blue"><Warehouse size={16}/></div>
                       <div className="q-text">
                         <b>Godown / Loading Staging</b>
-                        <small>See staged parcels & make vehicle list</small>
+                        <small>Area sorting & loading lists</small>
                       </div>
                       <ArrowUpRight size={14}/>
                     </button>
                     <button onClick={() => setPage('Bill Returns')}>
                       <div className="q-icon orange"><ClipboardCheck size={16}/></div>
                       <div className="q-text">
-                        <b>Signed Bill Proof (POD)</b>
-                        <small>Verify returned bills brought by drivers</small>
+                        <b>Bill Returns & Reconciliation</b>
+                        <small>Check in all driver bills & outcomes</small>
                       </div>
                       <ArrowUpRight size={14}/>
                     </button>
@@ -773,64 +1053,206 @@ export default function App() {
                       <div className="q-icon green"><IndianRupee size={16}/></div>
                       <div className="q-text">
                         <b>Cashier Deposit Desk</b>
-                        <small>Take cash from drivers & print receipt</small>
+                        <small>Verify driver cash & print receipts</small>
                       </div>
                       <ArrowUpRight size={14}/>
                     </button>
                   </div>
                 </section>
               </div>
-            </>
+            </div>
           )}
 
           {/* Module 2: Customers */}
           {page === 'Customers' && (
-            <div className="two-column-layout">
+            <div className="page-enter two-column-layout">
               <section className="panel form-panel">
                 <div className="panel-head">
                   <div>
-                    <h2>Save Customer / Party Details</h2>
-                    <p>Save customer name once and reuse it in future bookings easily.</p>
+                    <h2>Register Customer / Party</h2>
+                    <p>Mobile and email are optional — an internal Customer ID (CUS-...) is auto-assigned.</p>
                   </div>
                 </div>
-                <form className="formgrid" onSubmit={handleCreateCustomer}>
-                  <label className="wide">
-                    Party / Shop / Business Name *
-                    <input name="name" required placeholder="e.g. Sharma Kirana Store / Balaji Hardware" />
-                  </label>
-                  <label>
-                    Customer Type
-                    <select name="customer_type">
-                      <option value="Shop">Shop / Retail Store</option>
-                      <option value="Company">Trading Company</option>
-                      <option value="Corporate">Corporate / Factory</option>
-                      <option value="Individual">Individual Person</option>
-                    </select>
-                  </label>
-                  <label>
-                    Mobile Phone Number *
-                    <input name="mobile" required placeholder="e.g. 9820011223" />
-                  </label>
-                  <label>
-                    GST Number (Optional)
-                    <input name="gst_number" placeholder="Optional" />
-                  </label>
-                  <label>
-                    Email (Optional)
-                    <input name="email" type="email" placeholder="Optional" />
-                  </label>
-                  <label className="wide">
-                    Full Address (Shop/Godown Address) *
-                    <input name="address_line" required placeholder="Shop 12, Station Road, Near Market" />
-                  </label>
-                  <label>
-                    Area / Locality *
-                    <input name="area" required placeholder="e.g. Vashi / Ghatkopar" />
-                  </label>
-                  <label>
-                    City *
-                    <input name="city" required defaultValue="Mumbai" />
-                  </label>
+
+                {duplicateMatches.length > 0 && (
+                  <div className="dup-warning-box">
+                    <AlertTriangle size={16} />
+                    <div>
+                      <b>Possible Duplicate Customer Found:</b>
+                      <div className="dup-list">
+                        {duplicateMatches.map(m => (
+                          <button
+                            type="button"
+                            key={m.id}
+                            className="dup-chip"
+                            onClick={() => selectCustomerProfile(m)}
+                          >
+                            {m.name} ({m.customer_code}) {m.mobile ? `· ${m.mobile}` : ''}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <form className="customer-sections-form" onSubmit={handleCreateCustomer}>
+                  <div className="form-section-card">
+                    <div className="section-caption">1. Basic Party Information</div>
+                    <div className="formgrid">
+                      <label className="wide">
+                        Party / Shop / Business Name *
+                        <input
+                          name="name"
+                          required
+                          value={newCustomerDraft.name}
+                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, name: e.target.value })}
+                          placeholder="e.g. Sharma Kirana Store / Balaji Hardware"
+                        />
+                      </label>
+                      <label>
+                        Customer Type
+                        <select name="customer_type">
+                          <option value="Shop">Shop / Retail Store</option>
+                          <option value="Company">Trading Company</option>
+                          <option value="Corporate">Corporate / Factory</option>
+                          <option value="Individual">Individual Person</option>
+                        </select>
+                      </label>
+                      <label>
+                        Credit Limit (₹)
+                        <input name="credit_limit" type="number" defaultValue="50000" min="0" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="form-section-card">
+                    <div className="section-caption">2. Contact & Tax Details (Optional)</div>
+                    <div className="formgrid">
+                      <label>
+                        Mobile Number (Optional)
+                        <input
+                          name="mobile"
+                          value={newCustomerDraft.mobile}
+                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, mobile: e.target.value })}
+                          placeholder="Optional — leave blank if unavailable"
+                        />
+                      </label>
+                      <label>
+                        Email Address (Optional)
+                        <input
+                          name="email"
+                          type="email"
+                          value={newCustomerDraft.email}
+                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, email: e.target.value })}
+                          placeholder="Optional"
+                        />
+                      </label>
+                      <label className="wide">
+                        GST Number (Optional)
+                        <input name="gst_number" placeholder="Optional" />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="form-section-card">
+                    <div className="section-caption-row">
+                      <span className="section-caption">3. Saved Addresses ({newCustomerAddresses.length})</span>
+                      <button
+                        type="button"
+                        className="add-item-btn-sm"
+                        onClick={() =>
+                          setNewCustomerAddresses([
+                            ...newCustomerAddresses,
+                            { label: `Branch ${newCustomerAddresses.length + 1}`, address_line: '', city: 'Mumbai', area: '', postal_code: '', is_default: false }
+                          ])
+                        }
+                      >
+                        <Plus size={13}/> Add Address
+                      </button>
+                    </div>
+
+                    {newCustomerAddresses.map((addr, idx) => (
+                      <div className="address-entry-block" key={idx}>
+                        <div className="address-entry-head">
+                          <b>Address #{idx + 1}</b>
+                          {newCustomerAddresses.length > 1 && (
+                            <button
+                              type="button"
+                              className="delete-item-btn-sm"
+                              onClick={() => setNewCustomerAddresses(newCustomerAddresses.filter((_, i) => i !== idx))}
+                            >
+                              <Trash2 size={13}/>
+                            </button>
+                          )}
+                        </div>
+                        <div className="formgrid">
+                          <label>
+                            Address Label
+                            <input
+                              value={addr.label}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], label: e.target.value };
+                                setNewCustomerAddresses(next);
+                              }}
+                              placeholder="Main Shop / Godown"
+                            />
+                          </label>
+                          <label>
+                            Area / Locality *
+                            <input
+                              required
+                              value={addr.area}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], area: e.target.value };
+                                setNewCustomerAddresses(next);
+                              }}
+                              placeholder="e.g. Vashi / Ghatkopar"
+                            />
+                          </label>
+                          <label className="wide">
+                            Full Street / Shop Address *
+                            <input
+                              required
+                              value={addr.address_line}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], address_line: e.target.value };
+                                setNewCustomerAddresses(next);
+                              }}
+                              placeholder="Shop 12, Station Road, Near Market"
+                            />
+                          </label>
+                          <label>
+                            City *
+                            <input
+                              required
+                              value={addr.city}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], city: e.target.value };
+                                setNewCustomerAddresses(next);
+                              }}
+                            />
+                          </label>
+                          <label>
+                            Pincode (Optional)
+                            <input
+                              value={addr.postal_code || ''}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], postal_code: e.target.value };
+                                setNewCustomerAddresses(next);
+                              }}
+                              placeholder="Optional"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
                   <div className="form-actions">
                     <button className="primary" type="submit"><Plus size={15}/> Save Customer</button>
                   </div>
@@ -840,13 +1262,99 @@ export default function App() {
               <section className="panel">
                 <div className="panel-head">
                   <div>
-                    <h2>Saved Parties & Customers ({customers.length})</h2>
-                    <p>Click on any booking to use these parties</p>
+                    <h2>Saved Parties & Customers ({filteredCustomers.length})</h2>
+                    <p>Search by name, mobile, email, or customer ID. Click a customer to view bookings & balance.</p>
                   </div>
                 </div>
+
+                <div className="searchbox mb-3">
+                  <Search size={15} />
+                  <input
+                    placeholder="Search customer name, mobile, email, or CUS code..."
+                    value={customerFilterQuery}
+                    onChange={e => setCustomerFilterQuery(e.target.value)}
+                  />
+                  {customerFilterQuery && <button className="clear-btn" onClick={() => setCustomerFilterQuery('')}>×</button>}
+                </div>
+
+                {selectedCustomerProfile && (
+                  <div className="customer-profile-panel">
+                    <div className="profile-panel-head">
+                      <div>
+                        <h3>{selectedCustomerProfile.name}</h3>
+                        <span className="code-pill">{selectedCustomerProfile.customer_code}</span>
+                        <span className="type-badge ml-2">{selectedCustomerProfile.customer_type}</span>
+                      </div>
+                      <button className="modal-close" onClick={() => setSelectedCustomerProfile(null)}><X size={16}/></button>
+                    </div>
+                    <div className="profile-meta-row">
+                      <span>📞 {selectedCustomerProfile.mobile || 'No mobile'}</span>
+                      <span>✉️ {selectedCustomerProfile.email || 'No email'}</span>
+                      <span>GST: {selectedCustomerProfile.gst_number || 'Unregistered'}</span>
+                    </div>
+
+                    <div className="profile-balance-grid">
+                      <div className="pb-card">
+                        <small>Previous Bookings</small>
+                        <b>{customerSummaryData?.total_bookings ?? '—'}</b>
+                      </div>
+                      <div className="pb-card">
+                        <small>Total Billed</small>
+                        <b className="text-blue">{customerSummaryData ? money(customerSummaryData.total_billed) : '—'}</b>
+                      </div>
+                      <div className="pb-card">
+                        <small>Outstanding Balance</small>
+                        <b className="text-orange">{customerSummaryData ? money(customerSummaryData.outstanding_balance) : '—'}</b>
+                      </div>
+                    </div>
+
+                    <div className="profile-addresses-box">
+                      <div className="section-caption-row">
+                        <b>Saved Addresses ({selectedCustomerProfile.addresses?.length || 0})</b>
+                        <button type="button" className="link-btn" onClick={() => setAddAddressOpen(!addAddressOpen)}>
+                          {addAddressOpen ? 'Close' : '+ Add Address'}
+                        </button>
+                      </div>
+                      {addAddressOpen && (
+                        <form className="inline-addr-form" onSubmit={handleAddCustomerAddress}>
+                          <input name="label" placeholder="Label (e.g. Warehouse)" required />
+                          <input name="address_line" placeholder="Full address *" required />
+                          <input name="area" placeholder="Area *" required />
+                          <input name="city" defaultValue="Mumbai" required />
+                          <button type="submit" className="primary-sm">Save</button>
+                        </form>
+                      )}
+                      {(selectedCustomerProfile.addresses || []).map((a, i) => (
+                        <div className="cust-addr" key={i}>
+                          <MapPin size={13}/>
+                          <span><b>{a.label}:</b> {a.address_line}, {a.area}, {a.city}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {customerSummaryData?.recent_bookings?.length > 0 && (
+                      <div className="profile-history-list">
+                        <b>Recent Bookings & Bills</b>
+                        <div className="mini-history-table">
+                          {customerSummaryData.recent_bookings.slice(0, 5).map((bk: any) => (
+                            <div className="mini-history-row" key={bk.bill_number}>
+                              <span><b>{bk.bill_number}</b> · {bk.receiver_name} ({bk.delivery_area})</span>
+                              <span>{money(bk.total_freight)} · <em className={bk.outstanding > 0 ? 'text-orange' : 'text-green'}>{bk.outstanding > 0 ? `Due ${money(bk.outstanding)}` : 'Paid'}</em></span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="customer-list scrollable-list">
-                  {(Array.isArray(customers) ? customers : []).map(c => (
-                    <div className="customer-card" key={c.id}>
+                  {filteredCustomers.map(c => (
+                    <div
+                      className={`customer-card clickable ${selectedCustomerProfile?.id === c.id ? 'selected-card' : ''}`}
+                      key={c.id}
+                      onClick={() => selectCustomerProfile(c)}
+                    >
                       <div className="cust-header">
                         <div>
                           <b>{c.name}</b>
@@ -856,12 +1364,13 @@ export default function App() {
                       </div>
                       <div className="cust-meta">
                         <span>📞 {c.mobile || 'No phone'}</span>
+                        {c.email && <span>✉️ {c.email}</span>}
                         <span>GST: {c.gst_number || 'Unregistered'}</span>
                       </div>
                       {c.addresses && c.addresses.length > 0 && (
                         <div className="cust-addr">
-                          <MapPin size={12}/>
-                          <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city}</span>
+                          <MapPin size={13}/>
+                          <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city} {c.addresses.length > 1 ? `(+${c.addresses.length - 1} more)` : ''}</span>
                         </div>
                       )}
                     </div>
@@ -871,32 +1380,45 @@ export default function App() {
             </div>
           )}
 
-          {/* Module 3: New Booking - ZERO SCROLL SIDE-BY-SIDE LAYOUT */}
+          {/* Module 3: New Booking - 4 Clear Sections + Bidirectional Calculation + Preview */}
           {page === 'New Booking' && (
-            <div className="panel no-scroll-booking-panel">
+            <div className="panel no-scroll-booking-panel page-enter">
               <div className="panel-head compact-head">
                 <div>
                   <h2>Create New Booking & Transport Bill (LR)</h2>
-                  <p>All-in-one screen: enter parties on the left, add goods and see auto-calculated total on the right.</p>
+                  <p>Booking customer, sender, receiver, and payer are tracked separately with automatic goods calculation.</p>
                 </div>
+                {lastCreatedBill && (
+                  <div className="last-bill-banner">
+                    <span>Last Bill: <b>{lastCreatedBill.bill_number}</b> ({money(lastCreatedBill.total_amount)})</span>
+                    <a
+                      href={`${API}/bills/${lastCreatedBill.bill_number}/pdf`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="primary-sm"
+                    >
+                      <Download size={14}/> Download PDF
+                    </a>
+                  </div>
+                )}
               </div>
 
               <form onSubmit={handleCreateBooking} className="booking-split-container">
-                {/* LEFT COLUMN: Sender & Receiver */}
+                {/* LEFT COLUMN: Booking Customer, Sender & Receiver */}
                 <div className="booking-left-col">
-                  {/* Sender Section */}
+                  {/* Booking Party & 1. Sender Details */}
                   <div className="booking-box">
-                    <div className="box-title">1. SENDER DETAILS (Bhejne Wala)</div>
+                    <div className="box-title">1. BOOKING CUSTOMER & SENDER DETAILS</div>
                     <div className="formgrid tight-grid">
                       <label className="wide">
-                        Search Saved Customer *
+                        Booking Customer (Account / Party) *
                         <input
                           value={customerSearch}
                           onChange={e => {
                             setCustomerSearch(e.target.value);
                             setSelectedBookingCustomer(null);
                           }}
-                          placeholder="Type party name or mobile..."
+                          placeholder="Search by customer name, mobile, email, or CUS code..."
                           required={!selectedBookingCustomer}
                         />
                         {Array.isArray(customerSuggestions) && customerSuggestions.length > 0 && !selectedBookingCustomer && (
@@ -909,11 +1431,13 @@ export default function App() {
                                   setSelectedBookingCustomer(c);
                                   setCustomerSearch(c.name);
                                   setCustomerSuggestions([]);
+                                  if (!senderNameInput) setSenderNameInput(c.name);
+                                  if (!senderMobileInput && c.mobile) setSenderMobileInput(c.mobile);
                                 }}
                               >
                                 <div>
                                   <b>{c.name}</b>
-                                  <small>{c.addresses?.[0]?.area}, {c.addresses?.[0]?.city}</small>
+                                  <small>{c.mobile || 'No mobile'} · {c.addresses?.[0]?.area || ''}, {c.addresses?.[0]?.city || ''}</small>
                                 </div>
                                 <span className="code-pill">{c.customer_code}</span>
                               </button>
@@ -923,79 +1447,142 @@ export default function App() {
                         {selectedBookingCustomer && (
                           <div className="selected-customer-pill tight">
                             <CheckCircle2 size={14} className="text-green" />
-                            <span>Selected: <b>{selectedBookingCustomer.name}</b></span>
+                            <span>Booking Account: <b>{selectedBookingCustomer.name}</b> ({selectedBookingCustomer.customer_code})</span>
                           </div>
                         )}
                       </label>
 
                       <label>
-                        Sender Name *
+                        Sender Name (Consignor) *
                         <input
                           name="sender_name"
                           required
-                          defaultValue={selectedBookingCustomer?.name || ''}
-                          key={selectedBookingCustomer?.name || 'def-sender'}
+                          value={senderNameInput}
+                          onChange={e => setSenderNameInput(e.target.value)}
+                          placeholder="Can differ from booking customer"
                         />
                       </label>
                       <label>
-                        Sender Mobile
+                        Sender Mobile (Optional)
                         <input
                           name="sender_mobile"
-                          defaultValue={selectedBookingCustomer?.mobile || ''}
-                          key={selectedBookingCustomer?.mobile || 'def-mob'}
+                          value={senderMobileInput}
+                          onChange={e => setSenderMobileInput(e.target.value)}
                           placeholder="Optional"
                         />
                       </label>
                     </div>
                   </div>
 
-                  {/* Receiver Section */}
+                  {/* 2. Receiver Details */}
                   <div className="booking-box mt-3">
-                    <div className="box-title">2. RECEIVER DETAILS (Paane Wala)</div>
+                    <div className="box-title">2. RECEIVER DETAILS (Consignee)</div>
                     <div className="formgrid tight-grid">
+                      {selectedBookingCustomer && selectedBookingCustomer.addresses && selectedBookingCustomer.addresses.length > 0 && (
+                        <div className="wide saved-addr-picker">
+                          <small>Use Saved Delivery Address:</small>
+                          <div className="addr-chips">
+                            {selectedBookingCustomer.addresses.map((addr, i) => (
+                              <button
+                                type="button"
+                                key={i}
+                                className="addr-chip-btn"
+                                onClick={() => {
+                                  setDeliveryAddressInput(addr.address_line);
+                                  setDeliveryAreaInput(addr.area);
+                                  setDestinationCityInput(addr.city);
+                                }}
+                              >
+                                <MapPin size={12}/> {addr.label}: {addr.area}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <label>
                         Receiver / Shop Name *
-                        <input name="receiver_name" required placeholder="e.g. Pooja Supermarket" />
+                        <input
+                          name="receiver_name"
+                          required
+                          value={receiverNameInput}
+                          onChange={e => setReceiverNameInput(e.target.value)}
+                          placeholder="e.g. Pooja Supermarket"
+                        />
                       </label>
                       <label>
-                        Receiver Mobile
-                        <input name="receiver_mobile" placeholder="Mobile for delivery alert" />
+                        Receiver Mobile (Optional)
+                        <input
+                          name="receiver_mobile"
+                          value={receiverMobileInput}
+                          onChange={e => setReceiverMobileInput(e.target.value)}
+                          placeholder="Mobile for delivery alert"
+                        />
                       </label>
                       <label className="wide">
                         Delivery Address *
-                        <input name="delivery_address" required placeholder="Shop / Building, street" />
+                        <input
+                          name="delivery_address"
+                          required
+                          value={deliveryAddressInput}
+                          onChange={e => setDeliveryAddressInput(e.target.value)}
+                          placeholder="Shop / Building, street"
+                        />
                       </label>
                       <label>
                         Delivery Area / Locality *
-                        <input name="delivery_area" required placeholder="e.g. Vashi / Ghatkopar" />
+                        <input
+                          name="delivery_area"
+                          list="common-delivery-areas"
+                          required
+                          value={deliveryAreaInput}
+                          onChange={e => setDeliveryAreaInput(e.target.value)}
+                          placeholder="Select or type area (e.g. Vashi)"
+                        />
+                        <datalist id="common-delivery-areas">
+                          <option value="Vashi" />
+                          <option value="Ghatkopar" />
+                          <option value="Andheri" />
+                          <option value="Mulund" />
+                          <option value="Thane" />
+                          <option value="Bhiwandi" />
+                          <option value="Nerul" />
+                          <option value="Dadra" />
+                          <option value="Vasai" />
+                        </datalist>
                       </label>
                       <label>
                         City *
-                        <input name="destination_city" required defaultValue="Mumbai" />
+                        <input
+                          name="destination_city"
+                          required
+                          value={destinationCityInput}
+                          onChange={e => setDestinationCityInput(e.target.value)}
+                        />
                       </label>
                     </div>
                   </div>
                 </div>
 
-                {/* RIGHT COLUMN: Multiple Goods + Auto Calculated Charges + Submit */}
+                {/* RIGHT COLUMN: 3. Goods & Parcels + 4. Freight & Payment */}
                 <div className="booking-right-col">
                   <div className="booking-box">
-                    <div className="box-title">3. GOODS & PARCELS (Add Multiple Items)</div>
+                    <div className="box-title">3. GOODS & PARCELS (Qty × Rate = Amount)</div>
                     
-                    {/* Compact Goods Table */}
                     <div className="multi-goods-box tight-goods-box">
                       <div className="goods-table-header">
-                        <span style={{ width: '42%' }}>Item / Good Name</span>
-                        <span style={{ width: '22%' }}>Packing</span>
-                        <span style={{ width: '14%' }}>Qty</span>
-                        <span style={{ width: '16%' }}>Amount</span>
+                        <span style={{ width: '32%' }}>Item / Good Name</span>
+                        <span style={{ width: '18%' }}>Packing</span>
+                        <span style={{ width: '12%' }}>Qty</span>
+                        <span style={{ width: '16%' }}>Rate (₹)</span>
+                        <span style={{ width: '16%' }}>Amount (₹)</span>
                         <span style={{ width: '6%' }}></span>
                       </div>
 
                       <div className="goods-items-scrollable">
                         {bookingItems.map((item, idx) => (
                           <div className="goods-row-item tight" key={idx}>
-                            <div style={{ width: '42%' }}>
+                            <div style={{ width: '32%' }}>
                               <input
                                 list={`goods-list-${idx}`}
                                 value={item.goods_name}
@@ -1004,12 +1591,17 @@ export default function App() {
                                   const catalog = Array.isArray(goodsCatalog) ? goodsCatalog : [];
                                   const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === val.toLowerCase());
                                   if (matched) {
-                                    updateItemRow(idx, 'goods_name', matched.item_name);
-                                    updateItemRow(idx, 'package_type', matched.package_type);
-                                    if (matched.default_rate > 0) {
-                                      updateItemRow(idx, 'item_rate', matched.default_rate);
-                                      updateItemRow(idx, 'total_amount', matched.default_rate * item.quantity);
-                                    }
+                                    const updated = [...bookingItems];
+                                    const q = updated[idx].quantity || 1;
+                                    const r = Number(matched.default_rate) || 0;
+                                    updated[idx] = {
+                                      ...updated[idx],
+                                      goods_name: matched.item_name,
+                                      package_type: matched.package_type,
+                                      item_rate: r,
+                                      total_amount: r > 0 ? Math.round(q * r * 100) / 100 : updated[idx].total_amount
+                                    };
+                                    setBookingItems(updated);
                                   } else {
                                     updateItemRow(idx, 'goods_name', val);
                                   }
@@ -1025,7 +1617,7 @@ export default function App() {
                               </datalist>
                             </div>
 
-                            <div style={{ width: '22%' }}>
+                            <div style={{ width: '18%' }}>
                               <select
                                 value={item.package_type}
                                 onChange={e => updateItemRow(idx, 'package_type', e.target.value)}
@@ -1040,12 +1632,13 @@ export default function App() {
                               </select>
                             </div>
 
-                            <div style={{ width: '14%' }}>
+                            <div style={{ width: '12%' }}>
                               <input
                                 type="number"
                                 min="1"
+                                step="1"
                                 value={item.quantity}
-                                onChange={e => updateItemRow(idx, 'quantity', Number(e.target.value))}
+                                onChange={e => updateItemRow(idx, 'quantity', e.target.value)}
                                 className="table-input"
                                 required
                               />
@@ -1055,8 +1648,21 @@ export default function App() {
                               <input
                                 type="number"
                                 min="0"
+                                step="0.01"
+                                value={item.item_rate}
+                                onChange={e => updateItemRow(idx, 'item_rate', e.target.value)}
+                                className="table-input"
+                                placeholder="Rate"
+                              />
+                            </div>
+
+                            <div style={{ width: '16%' }}>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
                                 value={item.total_amount}
-                                onChange={e => updateItemRow(idx, 'total_amount', Number(e.target.value))}
+                                onChange={e => updateItemRow(idx, 'total_amount', e.target.value)}
                                 className="table-input"
                                 required
                               />
@@ -1078,18 +1684,18 @@ export default function App() {
 
                       <div className="add-goods-row-bar tight">
                         <button type="button" className="add-item-btn-sm" onClick={addItemRow}>
-                          <Plus size={13}/> + Add Item
+                          <Plus size={13}/> Add Another Good
                         </button>
                         <span className="items-summary-text-sm">
-                          <b>{totalPackagesCount}</b> Pkgs | <b>{money(itemsSubtotal)}</b>
+                          <b>{totalPackagesCount}</b> Pkgs | Subtotal: <b>{money(itemsSubtotal)}</b>
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Auto-Calculated Charges & Payment Box */}
+                  {/* 4. Freight & Payment Details */}
                   <div className="booking-box mt-3">
-                    <div className="box-title">4. OPTIONAL WEIGHT & CHARGES</div>
+                    <div className="box-title">4. FREIGHT & PAYMENT DETAILS</div>
                     
                     <div className="formgrid tight-grid">
                       <label>
@@ -1100,7 +1706,7 @@ export default function App() {
                           step="0.5"
                           value={optionalWeight}
                           onChange={e => setOptionalWeight(e.target.value)}
-                          placeholder="Optional (can leave blank)"
+                          placeholder="Optional"
                         />
                       </label>
 
@@ -1110,7 +1716,7 @@ export default function App() {
                           type="number"
                           min="0"
                           value={loadingCharge}
-                          onChange={e => setLoadingCharge(Number(e.target.value))}
+                          onChange={e => setLoadingCharge(Number(e.target.value) || 0)}
                         />
                       </label>
 
@@ -1120,39 +1726,85 @@ export default function App() {
                           type="number"
                           min="0"
                           value={deliveryFee}
-                          onChange={e => setDeliveryFee(Number(e.target.value))}
+                          onChange={e => setDeliveryFee(Number(e.target.value) || 0)}
                         />
                       </label>
 
                       <label>
-                        Payment Type *
-                        <select name="payment_terms">
-                          <option value="To Pay">To Pay (Receiver pays on delivery)</option>
-                          <option value="Paid">Paid (Sender paid at booking)</option>
-                          <option value="Corporate Account">Monthly Udhaar (TBB)</option>
+                        Payment Terms *
+                        <select
+                          name="payment_terms"
+                          value={paymentTermsInput}
+                          onChange={e => {
+                            setPaymentTermsInput(e.target.value);
+                            if (e.target.value === 'Paid') setPayerMode('Sender');
+                            else if (e.target.value === 'To Pay') setPayerMode('Receiver');
+                            else setPayerMode('Booking Customer');
+                          }}
+                        >
+                          <option value="To Pay">To Pay (Pay on Delivery)</option>
+                          <option value="Paid">Paid (Paid at Booking)</option>
+                          <option value="Corporate Account">Monthly Account (TBB)</option>
                         </select>
                       </label>
 
-                      <label className="wide">
-                        Who will pay? (Kaun dega) *
-                        <input name="payer_name" required defaultValue="Receiver" />
+                      <label>
+                        Who Will Pay? (Payer) *
+                        <select value={payerMode} onChange={e => setPayerMode(e.target.value as any)}>
+                          <option value="Receiver">Receiver ({receiverNameInput || 'Consignee'})</option>
+                          <option value="Sender">Sender ({senderNameInput || 'Consignor'})</option>
+                          <option value="Booking Customer">Booking Customer ({selectedBookingCustomer?.name || 'Party'})</option>
+                          <option value="Custom">Other / Custom Payer</option>
+                        </select>
                       </label>
+
+                      {payerMode === 'Custom' && (
+                        <label>
+                          Custom Payer Name *
+                          <input
+                            value={customPayerName}
+                            onChange={e => setCustomPayerName(e.target.value)}
+                            placeholder="Enter payer name"
+                            required
+                          />
+                        </label>
+                      )}
                     </div>
 
-                    {/* Prominent Auto-Calculated Banner */}
                     <div className="auto-calc-total-banner">
                       <div>
                         <span>GRAND TOTAL BILL AMOUNT:</span>
                         <strong>{money(grandTotalAmount)}</strong>
                       </div>
-                      <small>{money(itemsSubtotal)} goods + {money(loadingCharge)} labour + {money(deliveryFee)} delivery</small>
+                      <small>{money(itemsSubtotal)} goods + {money(loadingCharge)} labour + {money(deliveryFee)} delivery · Payer: <b>{resolvedPayerName}</b></small>
                     </div>
 
-                    <button className="primary submit-booking-btn" type="submit" disabled={!selectedBookingCustomer}>
-                      <PackagePlus size={16}/> Create Booking & Generate Bill ({money(grandTotalAmount)})
-                    </button>
+                    <div className="booking-action-bar">
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => setBookingPreviewOpen(true)}
+                      >
+                        <Eye size={15}/> Preview Bill
+                      </button>
+                      <button
+                        className="primary"
+                        type="submit"
+                        disabled={!selectedBookingCustomer}
+                      >
+                        <PackagePlus size={15}/> Save Booking
+                      </button>
+                      <button
+                        type="button"
+                        className="primary-dark"
+                        disabled={!selectedBookingCustomer}
+                        onClick={() => submitBookingAction('print')}
+                      >
+                        <FileText size={15}/> Save & Print Bill
+                      </button>
+                    </div>
                     {!selectedBookingCustomer && (
-                      <small className="warn-text text-center">Please search & select sender party in step 1</small>
+                      <small className="warn-text text-center">Please search & select a Booking Customer in step 1</small>
                     )}
                   </div>
                 </div>
@@ -1162,11 +1814,11 @@ export default function App() {
 
           {/* Module 4: Bill Register */}
           {page === 'Bill Register' && (
-            <section className="panel table-card-panel">
+            <section className="panel table-card-panel page-enter">
               <div className="panel-head compact-head">
                 <div>
-                  <h2>All Transport Bills ({bills.length})</h2>
-                  <p>Search by bill number, receiver, or area. Print bills in 1 click.</p>
+                  <h2>All Transport Bills ({filteredBills.length} of {bills.length})</h2>
+                  <p>Search by bill number, customer, receiver, mobile number, area, or date range.</p>
                 </div>
                 <button className="primary-sm" onClick={() => setPage('New Booking')}>
                   <Plus size={14}/> New Booking
@@ -1178,11 +1830,21 @@ export default function App() {
                 <div className="searchbox compact-search">
                   <Search size={14} />
                   <input
-                    placeholder="Search bill number, receiver, area..."
+                    placeholder="Bill no, customer, receiver, mobile, area..."
                     value={query}
                     onChange={e => setQuery(e.target.value)}
                   />
                   {query && <button className="clear-btn" onClick={() => setQuery('')}>×</button>}
+                </div>
+
+                <div className="filter-group">
+                  <span className="filter-label">From:</span>
+                  <input type="date" className="date-filter-input" value={billDateFrom} onChange={e => setBillDateFrom(e.target.value)} />
+                  <span className="filter-label">To:</span>
+                  <input type="date" className="date-filter-input" value={billDateTo} onChange={e => setBillDateTo(e.target.value)} />
+                  {(billDateFrom || billDateTo) && (
+                    <button className="clear-btn" onClick={() => { setBillDateFrom(''); setBillDateTo(''); }} title="Clear dates">×</button>
+                  )}
                 </div>
 
                 <div className="filter-group">
@@ -1206,7 +1868,7 @@ export default function App() {
                       className={`filter-pill-sm ${paymentFilter === st ? 'active' : ''}`}
                       onClick={() => setPaymentFilter(st)}
                     >
-                      {st === 'Unpaid' ? 'Pending' : st === 'Partially Paid' ? 'Half' : st === 'Fully Paid' ? 'Paid' : 'All'}
+                      {st === 'Unpaid' ? 'Unpaid' : st === 'Partially Paid' ? 'Partial' : st === 'Fully Paid' ? 'Paid' : 'All'}
                     </button>
                   ))}
                 </div>
@@ -1214,7 +1876,7 @@ export default function App() {
 
               <BillTable 
                 bills={filteredBills} 
-                onView={setSelectedBill} 
+                onView={openBillDetail} 
                 onPay={setPaymentModalBill} 
                 onReconcile={setPodModalBill} 
               />
@@ -1223,17 +1885,17 @@ export default function App() {
 
           {/* Module 5: Warehouse / Godown */}
           {page === 'Warehouse' && (
-            <div className="warehouse-workspace">
+            <div className="warehouse-workspace page-enter">
               <div className="warehouse-summary-grid compact-grid">
                 <div className="wh-card">
                   <span>Parcels in Godown</span>
                   <strong>{warehouseData?.summary?.total_packages || 0} Pieces</strong>
-                  <small>{warehouseData?.summary?.total_bills_in_warehouse || 0} bills waiting</small>
+                  <small>{warehouseData?.summary?.total_bills_in_warehouse || 0} bills dispatch-ready</small>
                 </div>
                 <div className="wh-card">
                   <span>Delivery Areas Ready</span>
                   <strong>{warehouseData?.summary?.distinct_areas || 0} Localities</strong>
-                  <small>Grouped for delivery drivers</small>
+                  <small>Click any area below to sort & filter</small>
                 </div>
                 <div className="wh-card">
                   <span>Total Amount in Godown</span>
@@ -1246,14 +1908,31 @@ export default function App() {
                 <section className="panel table-card-panel">
                   <div className="panel-head compact-head">
                     <div>
-                      <h2>Parcels in Godown Ready to Dispatch</h2>
-                      <p>Select parcels to load in a vehicle and print the driver trip challan</p>
+                      <h2>Parcels in Godown — Dispatch-Ready ({warehouseAreaFilter === 'ALL' ? (warehouseData?.inventory || []).length : (warehouseData?.inventory || []).filter((i: any) => i.delivery_area === warehouseAreaFilter).length})</h2>
+                      <p>Sort by area, select multiple bills, print a Loading List, or dispatch to a vehicle.</p>
                     </div>
-                    {runsheetSelectedBills.length > 0 && (
-                      <button className="primary-sm" onClick={() => setCreateRunsheetOpen(true)}>
-                        <Truck size={14}/> Dispatch Selected ({runsheetSelectedBills.length})
-                      </button>
-                    )}
+                    <div className="row-actions">
+                      <select
+                        className="area-filter-select"
+                        value={warehouseAreaFilter}
+                        onChange={e => setWarehouseAreaFilter(e.target.value)}
+                      >
+                        <option value="ALL">All Areas</option>
+                        {(warehouseData?.areas_summary || []).map((a: any) => (
+                          <option key={a.area} value={a.area}>{a.area} ({a.bills_count})</option>
+                        ))}
+                      </select>
+                      {runsheetSelectedBills.length > 0 && (
+                        <>
+                          <button className="secondary" onClick={() => setLoadingListOpen(true)}>
+                            <FileText size={14}/> Loading List ({runsheetSelectedBills.length})
+                          </button>
+                          <button className="primary-sm" onClick={() => setCreateRunsheetOpen(true)}>
+                            <Truck size={14}/> Dispatch ({runsheetSelectedBills.length})
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="tablewrap scrollable-table-wrap">
@@ -1263,15 +1942,18 @@ export default function App() {
                           <th>
                             <input
                               type="checkbox"
-                              checked={
-                                (warehouseData?.inventory || []).length > 0 &&
-                                runsheetSelectedBills.length === (warehouseData?.inventory || []).length
-                              }
+                              checked={(() => {
+                                const list = (warehouseData?.inventory || []).filter((i: any) => warehouseAreaFilter === 'ALL' || i.delivery_area === warehouseAreaFilter);
+                                return list.length > 0 && list.every((i: any) => runsheetSelectedBills.includes(i.bill_id));
+                              })()}
                               onChange={e => {
+                                const list = (warehouseData?.inventory || []).filter((i: any) => warehouseAreaFilter === 'ALL' || i.delivery_area === warehouseAreaFilter);
                                 if (e.target.checked) {
-                                  setRunsheetSelectedBills((warehouseData?.inventory || []).map((i: any) => i.bill_id));
+                                  const ids = Array.from(new Set([...runsheetSelectedBills, ...list.map((i: any) => i.bill_id)]));
+                                  setRunsheetSelectedBills(ids);
                                 } else {
-                                  setRunsheetSelectedBills([]);
+                                  const visibleIds = new Set(list.map((i: any) => i.bill_id));
+                                  setRunsheetSelectedBills(runsheetSelectedBills.filter(id => !visibleIds.has(id)));
                                 }
                               }}
                             />
@@ -1281,43 +1963,48 @@ export default function App() {
                           <th>Area</th>
                           <th>Goods</th>
                           <th>Pieces</th>
-                          <th>Payment Type</th>
-                          <th>Bill Amount</th>
+                          <th>Status</th>
+                          <th>Payment</th>
+                          <th>Amount</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {(warehouseData?.inventory || []).length > 0 ? (
-                          warehouseData.inventory.map((item: any) => (
-                            <tr key={item.bill_id}>
-                              <td>
-                                <input
-                                  type="checkbox"
-                                  checked={runsheetSelectedBills.includes(item.bill_id)}
-                                  onChange={e => {
-                                    if (e.target.checked) {
-                                      setRunsheetSelectedBills([...runsheetSelectedBills, item.bill_id]);
-                                    } else {
-                                      setRunsheetSelectedBills(runsheetSelectedBills.filter(id => id !== item.bill_id));
-                                    }
-                                  }}
-                                />
+                        {(() => {
+                          const list = (warehouseData?.inventory || []).filter((i: any) => warehouseAreaFilter === 'ALL' || i.delivery_area === warehouseAreaFilter);
+                          return list.length > 0 ? (
+                            list.map((item: any) => (
+                              <tr key={item.bill_id}>
+                                <td>
+                                  <input
+                                    type="checkbox"
+                                    checked={runsheetSelectedBills.includes(item.bill_id)}
+                                    onChange={e => {
+                                      if (e.target.checked) {
+                                        setRunsheetSelectedBills([...runsheetSelectedBills, item.bill_id]);
+                                      } else {
+                                        setRunsheetSelectedBills(runsheetSelectedBills.filter(id => id !== item.bill_id));
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td className="billno">{item.bill_number}</td>
+                                <td><b>{item.receiver}</b></td>
+                                <td><span className="area-tag">{item.delivery_area}</span></td>
+                                <td>{item.goods_description}</td>
+                                <td>{item.quantity}</td>
+                                <td><span className="pill paid">Dispatch-Ready</span></td>
+                                <td><span className="badge-terms">{item.payment_terms}</span></td>
+                                <td><b>{money(item.total_freight)}</b></td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan={9} className="empty">
+                                No shipments waiting in this area.
                               </td>
-                              <td className="billno">{item.bill_number}</td>
-                              <td><b>{item.receiver}</b></td>
-                              <td>{item.delivery_area}</td>
-                              <td>{item.goods_description}</td>
-                              <td>{item.quantity}</td>
-                              <td><span className="badge-terms">{item.payment_terms}</span></td>
-                              <td><b>{money(item.total_freight)}</b></td>
                             </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan={8} className="empty">
-                              Godown is clear! No shipments currently waiting to dispatch.
-                            </td>
-                          </tr>
-                        )}
+                          );
+                        })()}
                       </tbody>
                     </table>
                   </div>
@@ -1326,18 +2013,32 @@ export default function App() {
                 <section className="panel">
                   <div className="panel-head compact-head">
                     <div>
-                      <h2>Area Wise Summary</h2>
-                      <p>Parcels grouped by locality</p>
+                      <h2>Area-Wise Sorting</h2>
+                      <p>Click an area to filter & select bills</p>
                     </div>
                   </div>
                   <div className="area-list scrollable-list">
+                    <div
+                      className={`area-row clickable ${warehouseAreaFilter === 'ALL' ? 'active-area' : ''}`}
+                      onClick={() => setWarehouseAreaFilter('ALL')}
+                    >
+                      <div>
+                        <b>All Delivery Areas</b>
+                        <small>{warehouseData?.summary?.total_bills_in_warehouse || 0} bills total</small>
+                      </div>
+                      <span className="pkg-chip">{warehouseData?.summary?.total_packages || 0} pcs</span>
+                    </div>
                     {(warehouseData?.areas_summary || []).map((a: any) => (
-                      <div className="area-row" key={a.area}>
+                      <div
+                        className={`area-row clickable ${warehouseAreaFilter === a.area ? 'active-area' : ''}`}
+                        key={a.area}
+                        onClick={() => setWarehouseAreaFilter(a.area)}
+                      >
                         <div>
                           <b>{a.area}</b>
                           <small>{a.bills_count} bills</small>
                         </div>
-                        <span className="pkg-chip">{a.packages} pieces</span>
+                        <span className="pkg-chip">{a.packages} pcs</span>
                       </div>
                     ))}
                   </div>
@@ -1348,11 +2049,11 @@ export default function App() {
 
           {/* Module 6: Dispatch Trips */}
           {page === 'Dispatch' && (
-            <section className="panel table-card-panel">
+            <section className="panel table-card-panel page-enter">
               <div className="panel-head compact-head">
                 <div>
                   <h2>Vehicle Delivery Trips & Challans</h2>
-                  <p>Print Challan PDF to give to drivers for delivery.</p>
+                  <p>View exact bills handed to each driver and print official Dispatch Challan PDFs.</p>
                 </div>
                 <button className="primary-sm" onClick={() => setPage('Warehouse')}>
                   <Truck size={14}/> Create Trip from Godown
@@ -1367,8 +2068,8 @@ export default function App() {
                       <th>Date</th>
                       <th>Vehicle Number</th>
                       <th>Driver Name</th>
-                      <th>Delivery Route / Area</th>
-                      <th>Parcels</th>
+                      <th>Delivery Area</th>
+                      <th>Bills Handed Over</th>
                       <th>Total Value</th>
                       <th>Status</th>
                       <th>Actions</th>
@@ -1377,31 +2078,70 @@ export default function App() {
                   <tbody>
                     {(Array.isArray(runsheets) && runsheets.length > 0) ? (
                       runsheets.map(r => (
-                        <tr key={r.id}>
-                          <td className="billno">{r.runsheet_number}</td>
-                          <td>{r.date}</td>
-                          <td><b>{r.vehicle_number}</b></td>
-                          <td>{r.driver_name} ({r.driver_mobile})</td>
-                          <td>{r.route_area}</td>
-                          <td>{r.total_bills} bills</td>
-                          <td>{money(r.total_freight)}</td>
-                          <td>
-                            <span className={`pill ${r.status === 'Completed' ? 'paid' : 'partial'}`}>
-                              {r.status === 'Dispatched' ? 'On Road' : r.status}
-                            </span>
-                          </td>
-                          <td>
-                            <a
-                              href={`${API}/dispatch/runsheets/${r.id}/pdf`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="action-btn-pdf"
-                              title="Print Delivery Challan"
-                            >
-                              <Download size={13}/> Print Challan
-                            </a>
-                          </td>
-                        </tr>
+                        <React.Fragment key={r.id}>
+                          <tr>
+                            <td className="billno">{r.runsheet_number}</td>
+                            <td>{r.date}</td>
+                            <td><b>{r.vehicle_number}</b></td>
+                            <td>{r.driver_name} ({r.driver_mobile})</td>
+                            <td>{r.route_area}</td>
+                            <td>
+                              <button
+                                className="link-btn"
+                                onClick={() => setExpandedRunsheetId(expandedRunsheetId === r.id ? null : r.id)}
+                              >
+                                {r.total_bills} bills {expandedRunsheetId === r.id ? '▲' : '▼'}
+                              </button>
+                            </td>
+                            <td>{money(r.total_freight)}</td>
+                            <td>
+                              <span className={`pill ${r.status === 'Completed' ? 'paid' : 'partial'}`}>
+                                {r.status === 'Dispatched' ? 'On Road' : r.status}
+                              </span>
+                            </td>
+                            <td>
+                              <div className="row-actions">
+                                <button
+                                  className="action-icon-btn"
+                                  onClick={() => setExpandedRunsheetId(expandedRunsheetId === r.id ? null : r.id)}
+                                  title="View Handed Bills"
+                                >
+                                  <Eye size={13}/>
+                                </button>
+                                <a
+                                  href={`${API}/dispatch/runsheets/${r.id}/pdf`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="action-btn-pdf"
+                                  title="Print Delivery Challan"
+                                >
+                                  <Download size={13}/> Challan PDF
+                                </a>
+                              </div>
+                            </td>
+                          </tr>
+                          {expandedRunsheetId === r.id && (
+                            <tr className="expanded-dispatch-row">
+                              <td colSpan={9}>
+                                <div className="handed-bills-box">
+                                  <b>Exact Bills Handed to Driver ({r.driver_name} · {r.vehicle_number}):</b>
+                                  <div className="handed-bills-grid">
+                                    {(r.items || []).map(it => (
+                                      <div className="handed-bill-chip" key={it.id}>
+                                        <span className="billno">{it.bill_number}</span>
+                                        <span>{it.receiver} ({it.delivery_area})</span>
+                                        <b>{money(it.freight)}</b>
+                                        <span className={`pill ${it.pod_collected ? 'paid' : 'unpaid'}`}>
+                                          {it.delivery_status}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       ))
                     ) : (
                       <tr>
@@ -1414,63 +2154,164 @@ export default function App() {
             </section>
           )}
 
-          {/* Module 7: Bill Returns & POD Proof */}
+          {/* Module 7: Bill Returns & Reconciliation (Actual Business Rule: Driver brings ALL bills back to office) */}
           {page === 'Bill Returns' && (
-            <section className="panel table-card-panel">
-              <div className="panel-head compact-head">
+            <div className="page-enter">
+              <div className="returns-rule-banner">
+                <ClipboardCheck size={18} className="text-blue"/>
                 <div>
-                  <h2>Driver Return & Signed Proof (POD)</h2>
-                  <p>Verify customer signed the bill and take any cash collected by driver.</p>
+                  <b>Office Bill Return & Reconciliation Rule:</b> Drivers must return <b>ALL</b> physical bills to the office after each trip — including delivered, unpaid (To-Pay / TBB), and undelivered bills.
                 </div>
               </div>
 
-              <div className="tablewrap scrollable-table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Bill Number</th>
-                      <th>Receiver (Shop)</th>
-                      <th>Area</th>
-                      <th>Payment Type</th>
-                      <th>Total Amount</th>
-                      <th>Cash to Collect</th>
-                      <th>Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bills.filter(b => b.bill_return_status === 'With Driver' || b.delivery_status === 'Dispatched').length > 0 ? (
-                      bills
-                        .filter(b => b.bill_return_status === 'With Driver' || b.delivery_status === 'Dispatched')
-                        .map(b => (
-                          <tr key={b.id}>
-                            <td className="billno">{b.bill_number}</td>
-                            <td><b>{b.receiver}</b></td>
-                            <td>{b.area}</td>
-                            <td><span className="badge-terms">{b.payment_terms}</span></td>
-                            <td>{money(b.total_freight)}</td>
-                            <td><b className="text-orange">{money(b.outstanding)}</b></td>
+              {/* Dispatch-level Summary Cards */}
+              <section className="panel mt-3">
+                <div className="panel-head compact-head">
+                  <div>
+                    <h2>Dispatch-Wise Bill Return Summary</h2>
+                    <p>Click any dispatch to filter its bills below and reconcile returned physical copies.</p>
+                  </div>
+                  {returnsDispatchFilter !== 'ALL' && (
+                    <button className="secondary" onClick={() => setReturnsDispatchFilter('ALL')}>Show All Dispatches</button>
+                  )}
+                </div>
+
+                <div className="tablewrap scrollable-table-wrap compact-height">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Dispatch Number</th>
+                        <th>Date</th>
+                        <th>Driver & Vehicle</th>
+                        <th>Route Area</th>
+                        <th>Total Handed Over</th>
+                        <th>Bills Returned</th>
+                        <th>Bills Still Pending</th>
+                        <th>Trip Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(Array.isArray(dispatchReturns) && dispatchReturns.length > 0) ? (
+                        dispatchReturns.map(dr => (
+                          <tr
+                            key={dr.runsheet_id}
+                            className={`clickable-row ${returnsDispatchFilter === dr.runsheet_number ? 'selected-row' : ''}`}
+                            onClick={() => setReturnsDispatchFilter(returnsDispatchFilter === dr.runsheet_number ? 'ALL' : dr.runsheet_number)}
+                          >
+                            <td className="billno">{dr.runsheet_number}</td>
+                            <td>{dr.date}</td>
+                            <td><b>{dr.driver_name}</b> <small>({dr.vehicle_number})</small></td>
+                            <td>{dr.route_area}</td>
+                            <td><b>{dr.total_bills}</b></td>
+                            <td><span className="pill paid">{dr.bills_returned} Returned</span></td>
                             <td>
-                              <span className="pill unpaid">Out with Driver</span>
+                              <span className={`pill ${dr.bills_pending > 0 ? 'unpaid' : 'paid'}`}>
+                                {dr.bills_pending} Pending
+                              </span>
                             </td>
                             <td>
-                              <button className="primary-sm" onClick={() => setPodModalBill(b)}>
-                                <ClipboardCheck size={14}/> Verify Signed Bill & Take Cash
-                              </button>
+                              <span className={`pill ${dr.status === 'Completed' ? 'paid' : 'partial'}`}>
+                                {dr.status === 'Completed' ? 'All Returned' : 'Pending Return'}
+                              </span>
                             </td>
                           </tr>
                         ))
-                    ) : (
+                      ) : (
+                        <tr>
+                          <td colSpan={8} className="empty">No dispatches recorded yet.</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {/* Individual Bills Return & Reconciliation Table */}
+              <section className="panel mt-3 table-card-panel">
+                <div className="panel-head compact-head">
+                  <div>
+                    <h2>Bill Returns & Reconciliation {returnsDispatchFilter !== 'ALL' ? `— ${returnsDispatchFilter}` : ''}</h2>
+                    <p>Record physical bill return, delivery outcome, and any cash collected by the driver.</p>
+                  </div>
+                </div>
+
+                <div className="tablewrap scrollable-table-wrap">
+                  <table>
+                    <thead>
                       <tr>
-                        <td colSpan={8} className="empty">
-                          All drivers have returned their bills! No pending deliveries out right now.
-                        </td>
+                        <th>Dispatch No</th>
+                        <th>Driver</th>
+                        <th>Bill Number</th>
+                        <th>Receiver</th>
+                        <th>Delivery Outcome</th>
+                        <th>Physical Return</th>
+                        <th>Payment Status</th>
+                        <th>Due Balance</th>
+                        <th>Action</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+                    </thead>
+                    <tbody>
+                      {(() => {
+                        const allItems = (Array.isArray(dispatchReturns) ? dispatchReturns : [])
+                          .filter(dr => returnsDispatchFilter === 'ALL' || dr.runsheet_number === returnsDispatchFilter)
+                          .flatMap(dr => dr.items.map(it => ({ ...it, runsheet_number: dr.runsheet_number, driver_name: dr.driver_name })));
+
+                        return allItems.length > 0 ? (
+                          allItems.map((it: any) => (
+                            <tr key={`${it.runsheet_number}-${it.bill_id}`}>
+                              <td className="billno">{it.runsheet_number}</td>
+                              <td>{it.driver_name}</td>
+                              <td className="billno">{it.bill_number}</td>
+                              <td><b>{it.receiver}</b> <small className="sub-sender">{it.delivery_area}</small></td>
+                              <td>
+                                <span className={`pill-status ${it.delivery_status.toLowerCase().replace(/\s+/g, '-')}`}>
+                                  {it.delivery_status === 'In Warehouse' ? 'Returned to Godown' : it.delivery_status}
+                                </span>
+                              </td>
+                              <td>
+                                <span className={`pill ${it.physical_returned ? 'paid' : 'unpaid'}`}>
+                                  {it.physical_returned ? 'Returned to Office' : 'Pending with Driver'}
+                                </span>
+                              </td>
+                              <td>
+                                <span className={`pill ${it.payment_status === 'Fully Paid' ? 'paid' : it.payment_status === 'Partially Paid' ? 'partial' : 'unpaid'}`}>
+                                  {it.payment_status}
+                                </span>
+                              </td>
+                              <td className={it.outstanding > 0 ? 'text-orange font-bold' : 'text-green'}>
+                                {money(it.outstanding)}
+                              </td>
+                              <td>
+                                <button
+                                  className={it.physical_returned ? 'secondary' : 'primary-sm'}
+                                  onClick={() => setPodModalBill({
+                                    id: it.bill_id,
+                                    bill_id: it.bill_id,
+                                    bill_number: it.bill_number,
+                                    receiver: it.receiver,
+                                    outstanding: it.outstanding,
+                                    payment_terms: it.payment_terms,
+                                    delivery_status: it.delivery_status,
+                                    driver_name: it.driver_name,
+                                    runsheet_number: it.runsheet_number
+                                  })}
+                                >
+                                  <ClipboardCheck size={14}/> {it.physical_returned ? 'Update' : 'Reconcile Return'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={9} className="empty">No dispatched bills awaiting reconciliation.</td>
+                          </tr>
+                        );
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
           )}
 
           {/* Module 8: Outstanding */}
@@ -1488,7 +2329,7 @@ export default function App() {
 
               <BillTable 
                 bills={bills.filter(b => b.outstanding > 0)} 
-                onView={setSelectedBill} 
+                onView={openBillDetail} 
                 onPay={setPaymentModalBill} 
                 onReconcile={setPodModalBill} 
               />
@@ -1693,14 +2534,14 @@ export default function App() {
         </div>
       </main>
 
-      {/* --- MODAL 1: Bill Detail & Timeline --- */}
+      {/* --- MODAL 1: Detailed Bill View (Booking, Dispatch, Return, Delivery & Payment History) --- */}
       {selectedBill && (
         <div className="modal-overlay" onClick={() => setSelectedBill(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
+          <div className="modal-content modal-wide" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h2>Bill Details: {selectedBill.bill_number}</h2>
-                <p>Consignor, consignee, cargo specifications and balance</p>
+                <p>Complete lifecycle: Booking, Dispatch, Physical Bill Return, Delivery & Payment History</p>
               </div>
               <button className="modal-close" onClick={() => setSelectedBill(null)}><X size={18}/></button>
             </div>
@@ -1708,48 +2549,79 @@ export default function App() {
             <div className="modal-body">
               <div className="bill-detail-grid">
                 <div>
-                  <small>Sender (Bhejne Wala)</small>
+                  <small>Booking Customer</small>
+                  <b>{billDetailData?.customer?.name || selectedBill.booking_party_name || selectedBill.sender}</b>
+                  {billDetailData?.customer?.customer_code && <small className="code-pill">{billDetailData.customer.customer_code}</small>}
+                </div>
+                <div>
+                  <small>Sender (Consignor)</small>
                   <b>{selectedBill.sender}</b>
+                  {selectedBill.sender_mobile && <small>{selectedBill.sender_mobile}</small>}
                 </div>
                 <div>
-                  <small>Receiver (Paane Wala)</small>
+                  <small>Receiver (Consignee)</small>
                   <b>{selectedBill.receiver}</b>
+                  {selectedBill.receiver_mobile && <small>{selectedBill.receiver_mobile}</small>}
                 </div>
                 <div>
-                  <small>Delivery Area</small>
+                  <small>Destination</small>
                   <b>{selectedBill.area}, {selectedBill.city}</b>
+                  {billDetailData?.booking?.delivery_address && <small>{billDetailData.booking.delivery_address}</small>}
                 </div>
                 <div>
                   <small>Goods & Packages</small>
-                  <b>{selectedBill.goods_description} ({selectedBill.quantity} Pieces)</b>
+                  <b>{selectedBill.goods_description} ({selectedBill.quantity} Pkgs)</b>
                 </div>
                 <div>
-                  <small>Total Bill Amount</small>
+                  <small>Total Freight</small>
                   <b className="text-blue">{money(selectedBill.total_freight)}</b>
                 </div>
                 <div>
-                  <small>Paid So Far</small>
-                  <b className="text-green">{money(selectedBill.paid)}</b>
+                  <small>Paid / Outstanding</small>
+                  <b><span className="text-green">{money(selectedBill.paid)}</span> / <span className="text-orange">{money(selectedBill.outstanding)}</span></b>
                 </div>
                 <div>
-                  <small>Pending Balance</small>
-                  <b className="text-orange">{money(selectedBill.outstanding)}</b>
-                </div>
-                <div>
-                  <small>Payment Type</small>
+                  <small>Payment & Payer</small>
                   <b>{selectedBill.payment_terms} (Payer: {selectedBill.payer_name})</b>
                 </div>
               </div>
 
-              {selectedBill.pod_receiver_name && (
-                <div className="pod-info-box">
-                  <ShieldCheck size={18} className="text-green"/>
-                  <div>
-                    <b>Signed Bill Proof Verified</b>
-                    <p>Received by: <b>{selectedBill.pod_receiver_name}</b> · {selectedBill.pod_remarks || 'Customer stamped and signed'}</p>
-                  </div>
+              {/* Dispatch History */}
+              {billDetailData?.runsheet_history && billDetailData.runsheet_history.length > 0 && (
+                <div className="detail-sub-section">
+                  <h4>Dispatch & Driver History</h4>
+                  {billDetailData.runsheet_history.map((rh: any, idx: number) => (
+                    <div className="detail-history-row" key={idx}>
+                      <span><b>{rh.runsheet_number}</b> ({rh.date}) · Driver: {rh.driver_name} ({rh.vehicle_number})</span>
+                      <span className="pill partial">{rh.delivery_status}</span>
+                    </div>
+                  ))}
                 </div>
               )}
+
+              {/* Payment History */}
+              {billDetailData?.payments && billDetailData.payments.length > 0 && (
+                <div className="detail-sub-section">
+                  <h4>Payment History</h4>
+                  {billDetailData.payments.map((pm: any) => (
+                    <div className="detail-history-row" key={pm.id}>
+                      <span><b>{money(pm.amount)}</b> via {pm.payment_method} · By {pm.collected_by}</span>
+                      <span className={`pill ${pm.cash_verified ? 'paid' : 'partial'}`}>
+                        {pm.cash_verified ? 'Verified' : 'Pending Verification'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Physical Bill Return & Delivery Outcome */}
+              <div className="pod-info-box">
+                <ShieldCheck size={18} className={selectedBill.bill_return_status.includes('Returned') ? 'text-green' : 'text-orange'}/>
+                <div>
+                  <b>Delivery: {selectedBill.delivery_status} · Physical Bill: {selectedBill.bill_return_status}</b>
+                  <p>{selectedBill.pod_receiver_name ? `Signed by: ${selectedBill.pod_receiver_name} · ` : ''}{selectedBill.pod_remarks || 'Awaiting office return / POD remarks'}</p>
+                </div>
+              </div>
             </div>
 
             <div className="modal-footer">
@@ -1759,7 +2631,7 @@ export default function App() {
                 rel="noreferrer"
                 className="primary-sm"
               >
-                <Download size={14}/> Print Bill PDF
+                <Download size={14}/> Download Bill PDF
               </a>
               {selectedBill.outstanding > 0 && (
                 <button
@@ -1844,14 +2716,14 @@ export default function App() {
         </div>
       )}
 
-      {/* --- MODAL 3: Reconcile POD & Driver Cash --- */}
+      {/* --- MODAL 3: Reconcile Physical Bill Return & Delivery Outcome --- */}
       {podModalBill && (
         <div className="modal-overlay" onClick={() => setPodModalBill(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h2>Verify Signed Delivery Bill (POD)</h2>
-                <p>Bill: <b>{podModalBill.bill_number}</b> · Receiver: {podModalBill.receiver}</p>
+                <h2>Reconcile Bill Return: {podModalBill.bill_number}</h2>
+                <p>Receiver: <b>{podModalBill.receiver}</b> {podModalBill.runsheet_number ? `· Dispatch: ${podModalBill.runsheet_number} (${podModalBill.driver_name})` : ''}</p>
               </div>
               <button className="modal-close" onClick={() => setPodModalBill(null)}><X size={18}/></button>
             </div>
@@ -1861,18 +2733,36 @@ export default function App() {
                 <div className="wide pod-banner">
                   <ClipboardCheck size={18}/>
                   <div>
-                    <b>Signed Bill Handover Check</b>
-                    <small>Confirm customer signed the delivery copy and driver returned it to office.</small>
+                    <b>Physical Bill Return Check</b>
+                    <small>Driver brings ALL physical bills back to the office — delivered, unpaid, or undelivered.</small>
                   </div>
                 </div>
 
-                <label className="wide">
-                  Who signed the bill? (Receiver Name) *
-                  <input name="receiver_name" required defaultValue={podModalBill.receiver} placeholder="Person name who stamped/signed" />
+                <label className="wide checkbox-inline-label">
+                  <input type="checkbox" name="physical_bill_returned" defaultChecked={true} />
+                  <span>Physical Bill Returned to Office by Driver</span>
                 </label>
 
                 <label>
-                  Cash Collected by Driver (₹)
+                  Delivery Outcome *
+                  <select name="delivery_status" defaultValue="Delivered">
+                    <option value="Delivered">Delivered to Receiver</option>
+                    <option value="Undelivered">Undelivered (Return Goods to Godown)</option>
+                  </select>
+                </label>
+
+                <label className="checkbox-inline-label" style={{ alignSelf: 'end', paddingBottom: '8px' }}>
+                  <input type="checkbox" name="pod_collected" defaultChecked={true} />
+                  <span>Signed / Stamped POD?</span>
+                </label>
+
+                <label className="wide">
+                  Receiver / Signatory Name
+                  <input name="receiver_name" defaultValue={podModalBill.receiver} placeholder="Person who signed or office remark" />
+                </label>
+
+                <label>
+                  Cash / Amount Collected by Driver (₹)
                   <input
                     name="payment_amount"
                     type="number"
@@ -1880,18 +2770,26 @@ export default function App() {
                     max={podModalBill.outstanding}
                     defaultValue={podModalBill.payment_terms === 'To Pay' ? podModalBill.outstanding : 0}
                   />
-                  <small>Leave 0 if customer did not pay cash or already paid</small>
+                  <small>Leave 0 if unpaid (TBB/Credit) or undelivered</small>
                 </label>
 
                 <label>
-                  Delivery Remarks
-                  <input name="remarks" defaultValue="Goods delivered in good condition. Stamped." />
+                  Payment Mode (if collected)
+                  <select name="payment_method" defaultValue="Cash">
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                  </select>
+                </label>
+
+                <label className="wide">
+                  Office Reconciliation Remarks
+                  <input name="remarks" defaultValue="Physical bill returned to office." />
                 </label>
               </div>
 
               <div className="modal-footer">
                 <button className="secondary" type="button" onClick={() => setPodModalBill(null)}>Cancel</button>
-                <button className="primary-sm" type="submit"><Check size={14}/> Confirm Signed Delivery</button>
+                <button className="primary-sm" type="submit"><Check size={14}/> Save Reconciliation</button>
               </div>
             </form>
           </div>
@@ -1905,7 +2803,7 @@ export default function App() {
             <div className="modal-header">
               <div>
                 <h2>Make Delivery Trip Challan (DRS)</h2>
-                <p>Send {runsheetSelectedBills.length} parcels with a driver and vehicle</p>
+                <p>Assign vehicle & driver for {runsheetSelectedBills.length} selected bills</p>
               </div>
               <button className="modal-close" onClick={() => setCreateRunsheetOpen(false)}><X size={18}/></button>
             </div>
@@ -1915,25 +2813,42 @@ export default function App() {
                 <label>
                   Vehicle *
                   <select name="vehicle_number">
-                    <option value="MH-04-GP-8841">MH-04-GP-8841 (Tata 407 3.5T)</option>
-                    <option value="MH-04-KF-1029">MH-04-KF-1029 (Eicher 17ft)</option>
-                    <option value="MH-04-BB-5620">MH-04-BB-5620 (Bolero Maxi Truck)</option>
+                    {(vehicles.length > 0 ? vehicles : [
+                      { vehicle_number: 'MH-04-GP-8841', vehicle_type: 'Tata 407 3.5T' },
+                      { vehicle_number: 'MH-04-KF-1029', vehicle_type: 'Eicher 17ft' },
+                      { vehicle_number: 'MH-04-BB-5620', vehicle_type: 'Bolero Maxi Truck' }
+                    ]).map((v: any) => (
+                      <option key={v.vehicle_number} value={v.vehicle_number}>
+                        {v.vehicle_number} ({v.vehicle_type})
+                      </option>
+                    ))}
                   </select>
                 </label>
 
                 <label>
                   Driver Name *
-                  <input name="driver_name" required defaultValue="Ramesh Yadav" />
+                  <input name="driver_name" required defaultValue={vehicles[0]?.driver_name || 'Ramesh Yadav'} />
                 </label>
 
                 <label>
                   Driver Mobile *
-                  <input name="driver_mobile" required defaultValue="9822114455" />
+                  <input name="driver_mobile" required defaultValue={vehicles[0]?.driver_mobile || '9822114455'} />
                 </label>
 
                 <label>
                   Delivery Route / Area *
-                  <input name="route_area" required placeholder="e.g. Vashi - Nerul Sector" />
+                  <input
+                    name="route_area"
+                    required
+                    defaultValue={
+                      Array.from(new Set(
+                        (warehouseData?.inventory || [])
+                          .filter((i: any) => runsheetSelectedBills.includes(i.bill_id))
+                          .map((i: any) => i.delivery_area)
+                      )).join(' - ') || ''
+                    }
+                    placeholder="e.g. Vashi - Nerul Sector"
+                  />
                 </label>
 
                 <label className="wide">
@@ -1950,11 +2865,101 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* --- MODAL 5: Booking Preview Before Saving --- */}
+      {bookingPreviewOpen && (
+        <div className="modal-overlay" onClick={() => setBookingPreviewOpen(false)}>
+          <div className="modal-content modal-wide" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h2>Bill Preview (Before Saving)</h2>
+                <p>Verify booking customer, sender, receiver, itemized goods, and payer details.</p>
+              </div>
+              <button className="modal-close" onClick={() => setBookingPreviewOpen(false)}><X size={18}/></button>
+            </div>
+            <div className="modal-body">
+              <div className="bill-detail-grid">
+                <div><small>Booking Customer</small><b>{selectedBookingCustomer?.name || 'Not selected'}</b></div>
+                <div><small>Sender</small><b>{senderNameInput || '—'} {senderMobileInput ? `(${senderMobileInput})` : ''}</b></div>
+                <div><small>Receiver</small><b>{receiverNameInput || '—'} {receiverMobileInput ? `(${receiverMobileInput})` : ''}</b></div>
+                <div><small>Destination</small><b>{deliveryAddressInput || '—'}, {deliveryAreaInput || '—'}, {destinationCityInput}</b></div>
+                <div><small>Payment Terms</small><b>{paymentTermsInput}</b></div>
+                <div><small>Payer</small><b>{resolvedPayerName}</b></div>
+              </div>
+              <div className="detail-sub-section">
+                <h4>Goods & Charges ({totalPackagesCount} Pkgs)</h4>
+                {bookingItems.map((it, i) => (
+                  <div className="detail-history-row" key={i}>
+                    <span>{it.quantity} × {it.package_type} — <b>{it.goods_name}</b> (@ {money(it.item_rate)})</span>
+                    <b>{money(it.total_amount)}</b>
+                  </div>
+                ))}
+                <div className="detail-history-row"><span>Labour / Hamali</span><b>{money(loadingCharge)}</b></div>
+                <div className="detail-history-row"><span>Door Delivery Fee</span><b>{money(deliveryFee)}</b></div>
+                <div className="auto-calc-total-banner mt-3">
+                  <div><span>GRAND TOTAL:</span><strong>{money(grandTotalAmount)}</strong></div>
+                </div>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="secondary" type="button" onClick={() => setBookingPreviewOpen(false)}>Back to Edit</button>
+              <button className="primary" type="button" disabled={!selectedBookingCustomer} onClick={() => submitBookingAction('save')}>
+                <PackagePlus size={14}/> Save Booking
+              </button>
+              <button className="primary-dark" type="button" disabled={!selectedBookingCustomer} onClick={() => submitBookingAction('print')}>
+                <FileText size={14}/> Save & Print Bill
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- MODAL 6: Warehouse Loading List --- */}
+      {loadingListOpen && (
+        <div className="modal-overlay" onClick={() => setLoadingListOpen(false)}>
+          <div className="modal-content modal-wide" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h2>Godown Loading List ({runsheetSelectedBills.length} Bills)</h2>
+                <p>Check parcels before loading onto the delivery vehicle.</p>
+              </div>
+              <button className="modal-close" onClick={() => setLoadingListOpen(false)}><X size={18}/></button>
+            </div>
+            <div className="modal-body">
+              <div className="tablewrap">
+                <table>
+                  <thead>
+                    <tr><th>Bill No</th><th>Receiver</th><th>Area</th><th>Goods</th><th>Pieces</th><th>Freight</th></tr>
+                  </thead>
+                  <tbody>
+                    {(warehouseData?.inventory || []).filter((i: any) => runsheetSelectedBills.includes(i.bill_id)).map((i: any) => (
+                      <tr key={i.bill_id}>
+                        <td className="billno">{i.bill_number}</td>
+                        <td><b>{i.receiver}</b></td>
+                        <td>{i.delivery_area}</td>
+                        <td>{i.goods_description}</td>
+                        <td>{i.quantity}</td>
+                        <td><b>{money(i.total_freight)}</b></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="secondary" type="button" onClick={() => window.print()}>Print Loading List</button>
+              <button className="primary-sm" type="button" onClick={() => { setLoadingListOpen(false); setCreateRunsheetOpen(true); }}>
+                <Truck size={14}/> Proceed to Dispatch
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-// Reusable Bill Table with Sticky Header and Compact Padding
+// Reusable Bill Table with Date, Sticky Header & Clean Enterprise Spacing
 function BillTable({
   bills,
   onView,
@@ -1974,15 +2979,16 @@ function BillTable({
         <thead>
           <tr>
             <th>Bill No</th>
-            <th>Receiver (Delivery Party)</th>
-            <th>Area / City</th>
-            <th>Goods & Pkgs</th>
-            <th>Total Amount</th>
+            <th>Date</th>
+            <th>Sender</th>
+            <th>Receiver</th>
+            <th>Destination</th>
+            <th>Total</th>
             <th>Paid</th>
-            <th>Pending (Baaqi)</th>
-            <th>Payment</th>
+            <th>Outstanding</th>
             <th>Delivery</th>
-            <th>Signed Proof</th>
+            <th>Bill Return</th>
+            <th>Payment</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -1993,24 +2999,17 @@ function BillTable({
                 <td className="billno" onClick={() => onView(b)} style={{ cursor: 'pointer' }}>
                   {b.bill_number}
                 </td>
+                <td>{(b.booking_date || b.created_at || '').slice(0, 10)}</td>
+                <td>{b.sender}</td>
                 <td>
                   <b>{b.receiver}</b>
-                  <small className="sub-sender">From: {b.sender}</small>
+                  {b.receiver_mobile && <small className="sub-sender">{b.receiver_mobile}</small>}
                 </td>
                 <td>{b.area}, {b.city}</td>
-                <td>
-                  <b>{b.quantity} Pkgs</b>
-                  <small className="sub-sender">{b.goods_description}</small>
-                </td>
                 <td><b>{money(b.total_freight)}</b></td>
                 <td className="text-green">{money(b.paid)}</td>
                 <td className={b.outstanding > 0 ? 'text-orange font-bold' : ''}>
                   {money(b.outstanding)}
-                </td>
-                <td>
-                  <span className={`pill ${b.payment_status === 'Fully Paid' ? 'paid' : b.payment_status === 'Partially Paid' ? 'partial' : 'unpaid'}`}>
-                    {b.payment_status === 'Fully Paid' ? 'Paid' : b.payment_status === 'Partially Paid' ? 'Half' : 'Pending'}
-                  </span>
                 </td>
                 <td>
                   <span className={`pill-status ${b.delivery_status.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -2019,7 +3018,12 @@ function BillTable({
                 </td>
                 <td>
                   <span className={`pill-pod ${b.bill_return_status.includes('Returned') ? 'pod-yes' : 'pod-no'}`}>
-                    {b.bill_return_status.includes('Returned') ? '✓ Signed' : b.bill_return_status}
+                    {b.bill_return_status}
+                  </span>
+                </td>
+                <td>
+                  <span className={`pill ${b.payment_status === 'Fully Paid' ? 'paid' : b.payment_status === 'Partially Paid' ? 'partial' : 'unpaid'}`}>
+                    {b.payment_status === 'Fully Paid' ? 'Paid' : b.payment_status === 'Partially Paid' ? 'Partial' : 'Unpaid'}
                   </span>
                 </td>
                 <td>
@@ -2031,19 +3035,19 @@ function BillTable({
                       className="action-icon-btn"
                       title="Download / Print Bill PDF"
                     >
-                      <Download size={13}/>
+                      <Download size={14}/>
                     </a>
-                    <button className="action-icon-btn" onClick={() => onView(b)} title="View Details">
-                      <Eye size={13}/>
+                    <button className="action-icon-btn" onClick={() => onView(b)} title="View Detailed Bill">
+                      <Eye size={14}/>
                     </button>
                     {b.outstanding > 0 && (
                       <button className="action-icon-btn pay-btn" onClick={() => onPay(b)} title="Collect Payment">
-                        <IndianRupee size={13}/>
+                        <IndianRupee size={14}/>
                       </button>
                     )}
                     {b.bill_return_status === 'With Driver' && (
-                      <button className="action-icon-btn pod-btn" onClick={() => onReconcile(b)} title="Verify Signed Bill & Collect Cash">
-                        <ClipboardCheck size={13}/>
+                      <button className="action-icon-btn pod-btn" onClick={() => onReconcile(b)} title="Reconcile Bill Return">
+                        <ClipboardCheck size={14}/>
                       </button>
                     )}
                   </div>
@@ -2052,7 +3056,7 @@ function BillTable({
             ))
           ) : (
             <tr>
-              <td colSpan={11} className="empty">
+              <td colSpan={12} className="empty">
                 No transport bills found.
               </td>
             </tr>

@@ -246,3 +246,52 @@ def test_report_insights(client):
     assert "top_areas" in data
     assert "key_insights" in data
     assert len(data["key_insights"]) >= 1
+
+def test_customer_without_mobile_email_and_summary(client):
+    ts = int(time.time() * 1000) % 100000000
+    c1 = {
+        "name": f"Walkin Trader A {ts}",
+        "customer_type": "Shop",
+        "mobile": "",
+        "email": "",
+        "addresses": [{"label": "Shop", "address_line": "Lane 1", "city": "Mumbai", "area": "Vashi", "is_default": True}]
+    }
+    c2 = {
+        "name": f"Walkin Trader B {ts}",
+        "customer_type": "Shop",
+        "mobile": None,
+        "email": None,
+        "addresses": [{"label": "Shop", "address_line": "Lane 2", "city": "Mumbai", "area": "Nerul", "is_default": True}]
+    }
+    r1 = client.post("/api/customers", json=c1)
+    r2 = client.post("/api/customers", json=c2)
+    assert r1.status_code == 200
+    assert r2.status_code == 200
+    cid = r1.json()["id"]
+
+    # Add second address
+    ra = client.post(f"/api/customers/{cid}/addresses", json={
+        "label": "Godown 2",
+        "address_line": "Plot 44, Turbhe",
+        "city": "Mumbai",
+        "area": "Turbhe",
+        "is_default": False
+    })
+    assert ra.status_code == 200
+
+    # Check summary
+    rs = client.get(f"/api/customers/{cid}/summary")
+    assert rs.status_code == 200
+    assert rs.json()["customer_code"].startswith("CUS-")
+    assert "outstanding_balance" in rs.json()
+
+def test_dispatch_returns_summary_and_operational_metrics(client):
+    rd = client.get("/api/returns/dispatches")
+    assert rd.status_code == 200
+    assert isinstance(rd.json(), list)
+
+    rs = client.get("/api/reports/summary")
+    assert rs.status_code == 200
+    s = rs.json()
+    for key in ["active_dispatches", "ready_for_dispatch_bills", "bills_awaiting_reconciliation", "pending_cash_count"]:
+        assert key in s

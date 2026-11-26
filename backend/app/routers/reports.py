@@ -23,8 +23,19 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
     dispatched = sum(1 for b in bills if b.delivery_status == "Dispatched")
     delivered = sum(1 for b in bills if b.delivery_status == "Delivered")
     
-    unreturned = sum(1 for b in bills if b.bill_return_status in ["With Driver", "Not Dispatched", "In Office"] and b.delivery_status != "Delivered")
+    unreturned = sum(1 for b in bills if b.bill_return_status == "With Driver")
+    bills_awaiting_reconciliation = sum(
+        1 for b in bills if b.bill_return_status == "With Driver" or b.delivery_status == "Dispatched"
+    )
+    active_dispatches = db.query(models.DispatchRunsheet).filter(
+        models.DispatchRunsheet.status == "Dispatched"
+    ).count()
     
+    pending_cash_q = db.query(models.Payment).filter(
+        models.Payment.payment_method == "Cash",
+        models.Payment.cash_verified == False
+    )
+    pending_cash_count = pending_cash_q.count()
     pending_cash = db.query(func.coalesce(func.sum(models.Payment.amount), Decimal("0"))).filter(
         models.Payment.payment_method == "Cash",
         models.Payment.cash_verified == False
@@ -43,7 +54,11 @@ def get_dashboard_summary(db: Session = Depends(get_db)):
         "dispatched_bills": dispatched,
         "delivered_bills": delivered,
         "unreturned_bills": unreturned,
-        "pending_cash_verification": pending_cash
+        "pending_cash_verification": pending_cash,
+        "active_dispatches": active_dispatches,
+        "ready_for_dispatch_bills": in_warehouse,
+        "bills_awaiting_reconciliation": bills_awaiting_reconciliation,
+        "pending_cash_count": pending_cash_count
     }
 
 @router.get("/insights", response_model=schemas.ReportInsights)

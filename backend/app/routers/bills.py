@@ -17,7 +17,8 @@ def list_bills(
     db: Session = Depends(get_db)
 ):
     query = db.query(models.Bill).join(models.Booking).options(
-        joinedload(models.Bill.booking),
+        joinedload(models.Bill.booking).joinedload(models.Booking.customer),
+        joinedload(models.Bill.booking).joinedload(models.Booking.items),
         joinedload(models.Bill.payments)
     )
     
@@ -28,7 +29,9 @@ def list_bills(
                 models.Bill.bill_number.ilike(like),
                 models.Booking.booking_number.ilike(like),
                 models.Booking.receiver_name.ilike(like),
+                models.Booking.receiver_mobile.ilike(like),
                 models.Booking.sender_name.ilike(like),
+                models.Booking.sender_mobile.ilike(like),
                 models.Booking.delivery_area.ilike(like),
                 models.Booking.destination_city.ilike(like)
             )
@@ -50,6 +53,7 @@ def list_bills(
             "id": b.id,
             "bill_number": b.bill_number,
             "booking_id": b.booking_id,
+            "booking_date": b.booking.booking_date,
             "total_freight": b.total_freight,
             "paid": paid,
             "outstanding": outstanding,
@@ -58,7 +62,11 @@ def list_bills(
             "bill_return_status": b.bill_return_status,
             "lifecycle_status": b.lifecycle_status,
             "receiver": b.booking.receiver_name,
+            "receiver_mobile": b.booking.receiver_mobile,
             "sender": b.booking.sender_name,
+            "sender_mobile": b.booking.sender_mobile,
+            "booking_party_id": b.booking.booking_party_id,
+            "booking_party_name": b.booking.customer.name if b.booking.customer else None,
             "area": b.booking.delivery_area,
             "city": b.booking.destination_city,
             "goods_description": b.booking.goods_description,
@@ -69,15 +77,17 @@ def list_bills(
             "pod_received_at": b.pod_received_at,
             "pod_receiver_name": b.pod_receiver_name,
             "pod_remarks": b.pod_remarks,
-            "created_at": b.created_at
+            "created_at": b.created_at,
+            "items": b.booking.items
         })
     return result
 
 @router.get("/{bill_number}")
 def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
     bill = db.query(models.Bill).options(
-        joinedload(models.Bill.booking),
-        joinedload(models.Bill.payments)
+        joinedload(models.Bill.booking).joinedload(models.Booking.items),
+        joinedload(models.Bill.payments),
+        joinedload(models.Bill.runsheet_items).joinedload(models.RunsheetItem.runsheet)
     ).filter(models.Bill.bill_number == bill_number).first()
     
     if not bill:
@@ -85,6 +95,9 @@ def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
         
     customer = db.get(models.Customer, bill.booking.booking_party_id)
     paid = sum((p.amount for p in bill.payments), Decimal("0"))
+    audit_logs = db.query(models.AuditLog).filter(
+        models.AuditLog.entity_id.in_([bill.bill_number, bill.booking.booking_number])
+    ).order_by(models.AuditLog.created_at.desc()).all()
     
     return {
         "id": bill.id,
@@ -93,6 +106,7 @@ def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
             "booking_number": bill.booking.booking_number,
             "booking_date": bill.booking.booking_date,
             "sender_name": bill.booking.sender_name,
+            "sender_mobile": bill.booking.sender_mobile,
             "receiver_name": bill.booking.receiver_name,
             "receiver_mobile": bill.booking.receiver_mobile,
             "delivery_address": bill.booking.delivery_address,
@@ -100,15 +114,26 @@ def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
             "delivery_area": bill.booking.delivery_area,
             "goods_description": bill.booking.goods_description,
             "quantity": bill.booking.quantity,
-            "weight_kg": float(bill.booking.weight_kg),
+            "weight_kg": float(bill.booking.weight_kg or 0),
             "basic_freight": float(bill.booking.basic_freight),
             "loading_charges": float(bill.booking.loading_charges),
             "delivery_charges": float(bill.booking.delivery_charges),
             "freight": float(bill.booking.freight),
             "payment_terms": bill.booking.payment_terms,
             "payer_name": bill.booking.payer_name,
+            "items": [
+                {
+                    "id": it.id,
+                    "goods_name": it.goods_name,
+                    "package_type": it.package_type,
+                    "quantity": it.quantity,
+                    "item_rate": float(it.item_rate),
+                    "total_amount": float(it.total_amount)
+                } for it in bill.booking.items
+            ]
         },
         "customer": {
+            "id": customer.id if customer else None,
             "customer_code": customer.customer_code if customer else "N/A",
             "name": customer.name if customer else "N/A",
             "mobile": customer.mobile if customer else "N/A"
@@ -123,6 +148,20 @@ def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
         "pod_receiver_name": bill.pod_receiver_name,
         "pod_received_at": bill.pod_received_at.isoformat() if bill.pod_received_at else None,
         "pod_remarks": bill.pod_remarks,
+        "runsheet_history": [
+            {
+                "runsheet_id": ri.runsheet.id,
+                "runsheet_number": ri.runsheet.runsheet_number,
+                "date": ri.runsheet.date.isoformat(),
+                "vehicle_number": ri.runsheet.vehicle_number,
+                "driver_name": ri.runsheet.driver_name,
+                "driver_mobile": ri.runsheet.driver_mobile,
+                "route_area": ri.runsheet.route_area,
+                "delivery_status": ri.delivery_status,
+                "pod_collected": ri.pod_collected,
+                "remarks": ri.remarks
+            } for ri in bill.runsheet_items if ri.runsheet
+        ],
         "payments": [
             {
                 "id": p.id,
@@ -135,6 +174,15 @@ def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
                 "verified_by": p.verified_by,
                 "notes": p.notes
             } for p in bill.payments
+        ],
+        "audit_logs": [
+            {
+                "id": al.id,
+                "action": al.action,
+                "user_name": al.user_name,
+                "details": al.details,
+                "created_at": al.created_at.isoformat()
+            } for al in audit_logs
         ],
         "created_at": bill.created_at.isoformat()
     }

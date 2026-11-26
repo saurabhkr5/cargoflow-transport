@@ -7,6 +7,69 @@ from app import models, schemas
 
 router = APIRouter(prefix="/api/returns", tags=["Bill Returns & POD Reconciliation"])
 
+@router.get("/dispatches")
+def list_dispatch_returns(db: Session = Depends(get_db)):
+    runsheets = db.query(models.DispatchRunsheet).options(
+        joinedload(models.DispatchRunsheet.items)
+        .joinedload(models.RunsheetItem.bill)
+        .joinedload(models.Bill.booking),
+        joinedload(models.DispatchRunsheet.items)
+        .joinedload(models.RunsheetItem.bill)
+        .joinedload(models.Bill.payments)
+    ).order_by(models.DispatchRunsheet.dispatched_at.desc()).limit(50).all()
+
+    result = []
+    for r in runsheets:
+        total_bills = len(r.items)
+        bills_returned = 0
+        items_out = []
+        for item in r.items:
+            b = item.bill
+            bk = b.booking
+            paid = sum((p.amount for p in b.payments), Decimal("0"))
+            outstanding = b.total_freight - paid
+            is_returned = (b.bill_return_status != "With Driver") or item.pod_collected
+            if is_returned:
+                bills_returned += 1
+
+            items_out.append({
+                "runsheet_item_id": item.id,
+                "bill_id": b.id,
+                "bill_number": b.bill_number,
+                "booking_number": bk.booking_number,
+                "receiver": bk.receiver_name,
+                "receiver_mobile": bk.receiver_mobile,
+                "delivery_area": bk.delivery_area,
+                "destination_city": bk.destination_city,
+                "total_freight": float(b.total_freight),
+                "paid": float(paid),
+                "outstanding": float(outstanding),
+                "payment_terms": bk.payment_terms,
+                "payment_status": b.payment_status,
+                "delivery_status": b.delivery_status,
+                "item_delivery_status": item.delivery_status,
+                "bill_return_status": b.bill_return_status,
+                "physical_returned": is_returned,
+                "pod_receiver_name": b.pod_receiver_name,
+                "pod_remarks": b.pod_remarks or item.remarks
+            })
+
+        result.append({
+            "runsheet_id": r.id,
+            "runsheet_number": r.runsheet_number,
+            "date": r.date.isoformat(),
+            "vehicle_number": r.vehicle_number,
+            "driver_name": r.driver_name,
+            "driver_mobile": r.driver_mobile,
+            "route_area": r.route_area,
+            "status": r.status,
+            "total_bills": total_bills,
+            "bills_returned": bills_returned,
+            "bills_pending": max(0, total_bills - bills_returned),
+            "items": items_out
+        })
+    return result
+
 @router.get("/pending")
 def list_pending_returns(db: Session = Depends(get_db)):
     # Bills currently out with drivers
@@ -45,18 +108,48 @@ def reconcile_bill_return(
     if not bill:
         raise HTTPException(404, "Bill not found")
         
-    bill.delivery_status = payload.delivery_status
+    is_undelivered = payload.delivery_status in ["Undelivered", "Returned to Godown", "Failed"]
+    new_delivery_status = "In Warehouse" if is_undelivered else payload.delivery_status
+
+    bill.delivery_status = new_delivery_status
     if bill.booking:
-        bill.booking.status = payload.delivery_status
+        bill.booking.status = new_delivery_status
         
-    if payload.pod_collected:
+    if is_undelivered:
+        bill.bill_return_status = "Returned (Undelivered)" if payload.physical_bill_returned else "With Driver"
+        bill.pod_remarks = payload.remarks or "Undelivered - physical bill and goods returned to office/godown."
+    elif payload.pod_collected:
         bill.bill_return_status = "Returned (POD Verified)"
         bill.pod_received_at = datetime.utcnow()
         bill.pod_receiver_name = payload.receiver_name or bill.booking.receiver_name
         bill.pod_remarks = payload.remarks or "Physical bill returned and stamped by consignee."
+    elif payload.physical_bill_returned:
+        bill.bill_return_status = "Returned (Unpaid/Pending POD)"
+        bill.pod_received_at = datetime.utcnow()
+        bill.pod_receiver_name = payload.receiver_name or bill.booking.receiver_name
+        bill.pod_remarks = payload.remarks or "Physical bill returned to office."
     else:
         bill.bill_return_status = "Returned (Disputed/Failed)"
         bill.pod_remarks = payload.remarks or "Delivery attempt unsuccessful or POD missing."
+
+    # Update corresponding runsheet item & auto-complete runsheet if all returned
+    latest_rs_item = db.query(models.RunsheetItem).filter(
+        models.RunsheetItem.bill_id == bill.id
+    ).order_by(models.RunsheetItem.id.desc()).first()
+    if latest_rs_item:
+        latest_rs_item.delivery_status = payload.delivery_status
+        latest_rs_item.pod_collected = bool(payload.physical_bill_returned or payload.pod_collected)
+        latest_rs_item.remarks = payload.remarks
+        db.flush()
+
+        runsheet = db.query(models.DispatchRunsheet).options(
+            joinedload(models.DispatchRunsheet.items)
+        ).filter(models.DispatchRunsheet.id == latest_rs_item.runsheet_id).first()
+        if runsheet and runsheet.items:
+            all_returned = all(it.pod_collected or it.delivery_status != "Out for Delivery" for it in runsheet.items)
+            if all_returned:
+                runsheet.status = "Completed"
+                runsheet.completed_at = datetime.utcnow()
 
     # If cash was collected by the driver on delivery
     if payload.payment_amount and payload.payment_amount > 0:

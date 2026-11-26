@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator
 from typing import Optional, List, Dict, Any
 
 # --- Address Schemas ---
@@ -26,6 +26,13 @@ class CustomerCreate(BaseModel):
     credit_limit: Decimal = Decimal("50000.00")
     notes: Optional[str] = None
     addresses: List[AddressIn] = []
+
+    @field_validator("mobile", "email", "gst_number", "notes", mode="before")
+    @classmethod
+    def empty_str_to_none(cls, v: Any) -> Any:
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
 class CustomerOut(BaseModel):
     id: int
@@ -161,6 +168,7 @@ class BillOut(BaseModel):
     id: int
     bill_number: str
     booking_id: int
+    booking_date: Optional[date] = None
     total_freight: Decimal
     paid: Decimal
     outstanding: Decimal
@@ -169,7 +177,11 @@ class BillOut(BaseModel):
     bill_return_status: str
     lifecycle_status: str
     receiver: str
+    receiver_mobile: Optional[str] = None
     sender: str
+    sender_mobile: Optional[str] = None
+    booking_party_id: Optional[int] = None
+    booking_party_name: Optional[str] = None
     area: str
     city: str
     goods_description: str
@@ -235,6 +247,7 @@ class RunsheetDeliveryUpdate(BaseModel):
     bill_id: int
     delivery_status: str
     pod_collected: bool = True
+    physical_bill_returned: bool = True
     receiver_name: Optional[str] = None
     remarks: Optional[str] = None
     payment_amount: Optional[Decimal] = None
@@ -281,6 +294,10 @@ class DashboardSummary(BaseModel):
     delivered_bills: int
     unreturned_bills: int
     pending_cash_verification: Decimal
+    active_dispatches: int = 0
+    ready_for_dispatch_bills: int = 0
+    bills_awaiting_reconciliation: int = 0
+    pending_cash_count: int = 0
 
 class AreaPerformance(BaseModel):
     area: str
