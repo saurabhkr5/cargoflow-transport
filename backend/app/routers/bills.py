@@ -189,7 +189,9 @@ def get_bill_detail(bill_number: str, db: Session = Depends(get_db)):
 
 @router.get("/{bill_number}/pdf")
 def download_bill_pdf(bill_number: str, db: Session = Depends(get_db)):
-    bill = db.query(models.Bill).options(joinedload(models.Bill.booking)).filter(models.Bill.bill_number == bill_number).first()
+    bill = db.query(models.Bill).options(
+        joinedload(models.Bill.booking).joinedload(models.Booking.items)
+    ).filter(models.Bill.bill_number == bill_number).first()
     if not bill:
         raise HTTPException(404, "Bill not found")
         
