@@ -6,10 +6,11 @@ import {
   Plus, Eye, ShieldCheck, RefreshCw, X, AlertTriangle, FileText,
   UserCheck, MapPin, Calendar, Clock, Check, Trash2, TrendingUp,
   PieChart as PieIcon, Lightbulb, ChevronRight, ZoomIn, ZoomOut,
-  SlidersHorizontal, ChevronLeft
+  SlidersHorizontal, ChevronLeft, LogOut, Globe
 } from 'lucide-react';
+import LandingPage from './LandingPage';
 
-const API = 'http://localhost:8000/api';
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
 // --- Types ---
 interface Address {
@@ -222,6 +223,10 @@ const navItems = [
 ] as const;
 
 export default function App() {
+  const [authToken, setAuthToken] = useState<string | null>(() => localStorage.getItem('cf_token'));
+  const [viewMode, setViewMode] = useState<'landing' | 'app'>(() =>
+    localStorage.getItem('cf_token') ? 'app' : 'landing'
+  );
   const [page, setPage] = useState<string>('Overview');
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [bills, setBills] = useState<Bill[]>([]);
@@ -797,6 +802,32 @@ export default function App() {
     { title: 'Outstanding Amount', value: summary ? money(summary.outstanding) : '—', sub: `${(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} bills pending collection`, icon: CircleAlert, color: 'orange' },
   ];
 
+  const handleLoginSuccess = (token: string, user: any) => {
+    localStorage.setItem('cf_token', token);
+    if (user) localStorage.setItem('cf_user', JSON.stringify(user));
+    setAuthToken(token);
+    setViewMode('app');
+    loadData();
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('cf_token');
+    localStorage.removeItem('cf_user');
+    setAuthToken(null);
+    setViewMode('landing');
+  };
+
+  if (viewMode === 'landing' || !authToken) {
+    return (
+      <LandingPage
+        apiBase={API}
+        isAuthenticated={Boolean(authToken)}
+        onLoginSuccess={handleLoginSuccess}
+        onEnterApp={() => setViewMode('app')}
+      />
+    );
+  }
+
   return (
     <div className={`shell ${isCompact ? 'compact-mode' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {/* Sidebar */}
@@ -862,6 +893,15 @@ export default function App() {
               <b>{activeRole}</b>
               <small>Local Branch</small>
             </div>
+          </div>
+
+          <div className="sidebar-footer-links">
+            <button type="button" className="sidebar-foot-btn" onClick={() => setViewMode('landing')} title="Public Website">
+              <Globe size={14} /> <span className="navitem-text">Website</span>
+            </button>
+            <button type="button" className="sidebar-foot-btn logout" onClick={handleLogout} title="Sign Out">
+              <LogOut size={14} /> <span className="navitem-text">Sign Out</span>
+            </button>
           </div>
         </div>
       </aside>
