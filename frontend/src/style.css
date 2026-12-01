@@ -3564,10 +3564,43 @@ table td {
   cursor: pointer;
 }
 
-.addr-chip-btn:hover {
-  background: #2563eb;
+.addr-chip-btn:hover, .addr-chip-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.addr-mode-toggle {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.addr-mode-btn {
+  flex: 1;
+  min-width: 150px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.addr-mode-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
   color: #ffffff;
 }
+
+.mt-2 { margin-top: 8px; }
 
 .booking-action-bar {
   display: flex;

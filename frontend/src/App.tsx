@@ -343,6 +343,7 @@ export default function App() {
   const [deliveryDistrictInput, setDeliveryDistrictInput] = useState('');
   const [deliveryAreaInput, setDeliveryAreaInput] = useState('');
   const [destinationCityInput, setDestinationCityInput] = useState('');
+  const [addressMode, setAddressMode] = useState<'saved' | 'new'>('new');
   const [paymentTermsInput, setPaymentTermsInput] = useState('To Pay');
   const [payerMode, setPayerMode] = useState<'Receiver' | 'Sender' | 'Booking Customer' | 'Custom'>('Receiver');
   const [customPayerName, setCustomPayerName] = useState('');
@@ -576,6 +577,41 @@ export default function App() {
       }
     } catch {
       // Fallback to summary bill fields already displayed
+    }
+  };
+
+  // Helper: Auto-fill ALL required receiver & delivery location fields from a saved customer address
+  const applySavedAddress = (addr: Address, cust?: Customer | null) => {
+    setAddressMode('saved');
+    setDeliveryAddressInput(addr.address_line || '');
+    setDeliveryAreaInput(addr.area || '');
+    setDestinationCityInput(addr.city || '');
+
+    let resolvedDistrict = '';
+    let resolvedState = '';
+    if (addr.city && addr.city.includes(',')) {
+      const parts = addr.city.split(',').map(s => s.trim());
+      resolvedDistrict = parts[0] || '';
+      resolvedState = parts[1] || '';
+    } else {
+      const match = locations.find(
+        l =>
+          (addr.area && l.place.toLowerCase() === addr.area.toLowerCase()) ||
+          (addr.city && l.district.toLowerCase() === addr.city.toLowerCase())
+      );
+      if (match) {
+        resolvedDistrict = match.district;
+        resolvedState = match.state;
+      } else {
+        resolvedDistrict = addr.city || '';
+      }
+    }
+    setDeliveryStateInput(resolvedState);
+    setDeliveryDistrictInput(resolvedDistrict);
+
+    if (cust) {
+      if (!receiverNameInput.trim()) setReceiverNameInput(cust.name || '');
+      if (!receiverMobileInput.trim() && cust.mobile) setReceiverMobileInput(cust.mobile);
     }
   };
 
@@ -1762,23 +1798,46 @@ export default function App() {
                     <div className="formgrid tight-grid">
                       {selectedBookingCustomer && selectedBookingCustomer.addresses && selectedBookingCustomer.addresses.length > 0 && (
                         <div className="wide saved-addr-picker">
-                          <small>Use Saved Delivery Address:</small>
-                          <div className="addr-chips">
-                            {selectedBookingCustomer.addresses.map((addr, i) => (
-                              <button
-                                type="button"
-                                key={i}
-                                className="addr-chip-btn"
-                                onClick={() => {
-                                  setDeliveryAddressInput(addr.address_line);
-                                  setDeliveryAreaInput(addr.area);
-                                  setDestinationCityInput(addr.city);
-                                }}
-                              >
-                                <MapPin size={12}/> {addr.label}: {addr.area}
-                              </button>
-                            ))}
+                          <div className="addr-mode-toggle">
+                            <button
+                              type="button"
+                              className={`addr-mode-btn ${addressMode === 'saved' ? 'active' : ''}`}
+                              onClick={() => {
+                                const defAddr = selectedBookingCustomer.addresses.find(a => a.is_default) || selectedBookingCustomer.addresses[0];
+                                if (defAddr) applySavedAddress(defAddr, selectedBookingCustomer);
+                              }}
+                            >
+                              <CheckCircle2 size={13}/> Same as Saved Address
+                            </button>
+                            <button
+                              type="button"
+                              className={`addr-mode-btn ${addressMode === 'new' ? 'active' : ''}`}
+                              onClick={() => {
+                                setAddressMode('new');
+                                setDeliveryAddressInput('');
+                                setDeliveryStateInput('');
+                                setDeliveryDistrictInput('');
+                                setDeliveryAreaInput('');
+                                setDestinationCityInput('');
+                              }}
+                            >
+                              <Plus size={13}/> New Delivery Address
+                            </button>
                           </div>
+                          {addressMode === 'saved' && (
+                            <div className="addr-chips mt-2">
+                              {selectedBookingCustomer.addresses.map((addr, i) => (
+                                <button
+                                  type="button"
+                                  key={i}
+                                  className={`addr-chip-btn ${deliveryAddressInput === addr.address_line ? 'active' : ''}`}
+                                  onClick={() => applySavedAddress(addr, selectedBookingCustomer)}
+                                >
+                                  <MapPin size={12}/> {addr.label}: {addr.area}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
 
