@@ -225,6 +225,10 @@ function money(n: number | string) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(num || 0);
 }
 
+function toTitleCase(str: string) {
+  return str.replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase());
+}
+
 const navItems = [
   ['Overview', LayoutDashboard],
   ['Customers', Users],
@@ -1379,7 +1383,7 @@ export default function App() {
                           name="name"
                           required
                           value={newCustomerDraft.name}
-                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, name: e.target.value })}
+                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, name: toTitleCase(e.target.value) })}
                           placeholder="e.g. Sharma Kirana Store / Balaji Hardware"
                         />
                       </label>
@@ -1782,7 +1786,7 @@ export default function App() {
                           name="sender_name"
                           required
                           value={senderNameInput}
-                          onChange={e => setSenderNameInput(e.target.value)}
+                          onChange={e => setSenderNameInput(toTitleCase(e.target.value))}
                           placeholder="Can differ from booking customer"
                         />
                       </label>
@@ -1853,7 +1857,7 @@ export default function App() {
                           name="receiver_name"
                           required
                           value={receiverNameInput}
-                          onChange={e => setReceiverNameInput(e.target.value)}
+                          onChange={e => setReceiverNameInput(toTitleCase(e.target.value))}
                           placeholder="e.g. Pooja Supermarket"
                         />
                       </label>
@@ -1952,7 +1956,7 @@ export default function App() {
                                 required
                                 className="table-input"
                                 value={item.goods_name}
-                                onChange={val => updateItemRow(idx, 'goods_name', val)}
+                                onChange={val => updateItemRow(idx, 'goods_name', toTitleCase(val))}
                                 onSelect={opt => {
                                   const catalog = Array.isArray(goodsCatalog) ? goodsCatalog : [];
                                   const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === opt.value.toLowerCase());
@@ -1983,7 +1987,7 @@ export default function App() {
                                 required
                                 className="table-input"
                                 value={item.package_type}
-                                onChange={val => updateItemRow(idx, 'package_type', val)}
+                                onChange={val => updateItemRow(idx, 'package_type', toTitleCase(val))}
                                 options={Array.from(
                                   new Set([
                                     ...savedPackings,
@@ -3483,7 +3487,7 @@ export default function App() {
                     name="driver_name"
                     required
                     value={runsheetDriverName}
-                    onChange={e => setRunsheetDriverName(e.target.value)}
+                    onChange={e => setRunsheetDriverName(toTitleCase(e.target.value))}
                     placeholder="Enter driver name"
                   />
                 </label>

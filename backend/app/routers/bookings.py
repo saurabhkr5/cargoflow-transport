@@ -37,8 +37,8 @@ def create_booking(
             
             items_to_create.append(
                 models.BookingItem(
-                    goods_name=it.goods_name.strip(),
-                    package_type=it.package_type,
+                    goods_name=it.goods_name.strip().title(),
+                    package_type=it.package_type.strip().title(),
                     quantity=it.quantity,
                     weight_kg=it.weight_kg,
                     item_rate=it.item_rate,
@@ -53,8 +53,8 @@ def create_booking(
             ).first()
             if not existing_good:
                 db.add(models.GoodItemMaster(
-                    item_name=it.goods_name.strip(),
-                    package_type=it.package_type,
+                    item_name=it.goods_name.strip().title(),
+                    package_type=it.package_type.strip().title(),
                     default_rate=it.item_rate
                 ))
                 
@@ -88,13 +88,13 @@ def create_booking(
         booking_number=booking_no,
         booking_date=date.today(),
         booking_party_id=payload.booking_party_id,
-        sender_name=payload.sender_name.strip(),
+        sender_name=payload.sender_name.strip().title(),
         sender_mobile=payload.sender_mobile,
-        receiver_name=payload.receiver_name.strip(),
+        receiver_name=payload.receiver_name.strip().title(),
         receiver_mobile=payload.receiver_mobile,
         delivery_address=payload.delivery_address.strip(),
-        destination_city=payload.destination_city.strip(),
-        delivery_area=payload.delivery_area.strip(),
+        destination_city=payload.destination_city.strip().title(),
+        delivery_area=payload.delivery_area.strip().title(),
         goods_description=summary_desc[:300],
         quantity=total_qty,
         weight_kg=payload.weight_kg if payload.weight_kg is not None else (total_wt if total_wt > 0 else Decimal("0.00")),

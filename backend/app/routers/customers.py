@@ -28,7 +28,7 @@ def create_customer(
     
     customer = models.Customer(
         customer_code=code,
-        name=payload.name.strip(),
+        name=payload.name.strip().title(),
         customer_type=payload.customer_type,
         mobile=clean_mobile,
         email=clean_email,
