@@ -3512,6 +3512,55 @@ table td {
   }
 }
 
+/* Webpage Suggestion Dropdown (replaces native browser datalist/autofill) */
+.suggest-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.web-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 80;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.web-suggestions button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.web-suggestions button:last-child {
+  border-bottom: none;
+}
+
+.web-suggestions button:hover {
+  background: #ecfeff;
+  color: #0e7490;
+}
+
+.web-suggestions small {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
 .mini-history-table {
   display: flex;
   flex-direction: column;

@@ -1454,71 +1454,56 @@ export default function App() {
                           </label>
                           <label>
                             State *
-                            <input
+                            <SuggestInput
                               required
-                              list={`cust-states-${idx}`}
                               value={addr.state}
-                              onChange={e => {
+                              onChange={val => {
                                 const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], state: e.target.value, district: '', area: '' };
+                                next[idx] = { ...next[idx], state: val, district: '', area: '' };
                                 setNewCustomerAddresses(next);
                               }}
+                              options={Array.from(new Set(locations.map(l => l.state))).map(st => ({ value: st }))}
                               placeholder="Select or type State (e.g. Bihar)"
                             />
-                            <datalist id={`cust-states-${idx}`}>
-                              {Array.from(new Set(locations.map(l => l.state))).map(st => (
-                                <option key={st} value={st} />
-                              ))}
-                            </datalist>
                           </label>
                           <label>
                             District *
-                            <input
+                            <SuggestInput
                               required
-                              list={`cust-dists-${idx}`}
                               value={addr.district}
-                              onChange={e => {
+                              onChange={val => {
                                 const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], district: e.target.value, area: '' };
+                                next[idx] = { ...next[idx], district: val, area: '' };
                                 setNewCustomerAddresses(next);
                               }}
-                              placeholder={addr.state ? `Select district in ${addr.state}` : 'Select State first or type'}
-                            />
-                            <datalist id={`cust-dists-${idx}`}>
-                              {Array.from(new Set(
+                              options={Array.from(new Set(
                                 locations
                                   .filter(l => !addr.state || l.state.toLowerCase() === addr.state.toLowerCase())
                                   .map(l => l.district)
-                              )).map(dt => (
-                                <option key={dt} value={dt} />
-                              ))}
-                            </datalist>
+                              )).map(dt => ({ value: dt }))}
+                              placeholder={addr.state ? `Select district in ${addr.state}` : 'Select State first or type'}
+                            />
                           </label>
                           <label>
                             Place / Locality *
-                            <input
+                            <SuggestInput
                               required
-                              list={`cust-places-${idx}`}
                               value={addr.area}
-                              onChange={e => {
+                              onChange={val => {
                                 const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], area: e.target.value };
+                                next[idx] = { ...next[idx], area: val };
                                 setNewCustomerAddresses(next);
                               }}
-                              placeholder={addr.district ? `Places in ${addr.district} (or type new)` : 'Select or type place'}
-                            />
-                            <datalist id={`cust-places-${idx}`}>
-                              {Array.from(new Set(
+                              options={Array.from(new Set(
                                 locations
                                   .filter(l =>
                                     (!addr.state || l.state.toLowerCase() === addr.state.toLowerCase()) &&
                                     (!addr.district || l.district.toLowerCase() === addr.district.toLowerCase())
                                   )
                                   .map(l => l.place)
-                              )).map(pl => (
-                                <option key={pl} value={pl} />
-                              ))}
-                            </datalist>
+                              )).map(pl => ({ value: pl }))}
+                              placeholder={addr.district ? `Places in ${addr.district} (or type new)` : 'Select or type place'}
+                            />
                           </label>
                           <label className="wide">
                             Full Street / Shop Address *
@@ -1731,6 +1716,7 @@ export default function App() {
                       <label className="wide">
                         Booking Customer (Account / Party) *
                         <input
+                          autoComplete="off"
                           value={customerSearch}
                           onChange={e => {
                             setCustomerSearch(e.target.value);
@@ -1872,67 +1858,52 @@ export default function App() {
                       </label>
                       <label>
                         Delivery State *
-                        <input
-                          list="booking-states"
+                        <SuggestInput
                           required
                           value={deliveryStateInput}
-                          onChange={e => {
-                            setDeliveryStateInput(e.target.value);
+                          onChange={val => {
+                            setDeliveryStateInput(val);
                             setDeliveryDistrictInput('');
                             setDeliveryAreaInput('');
                           }}
+                          options={Array.from(new Set(locations.map(l => l.state))).map(st => ({ value: st }))}
                           placeholder="Select or type State (e.g. Bihar)"
                         />
-                        <datalist id="booking-states">
-                          {Array.from(new Set(locations.map(l => l.state))).map(st => (
-                            <option key={st} value={st} />
-                          ))}
-                        </datalist>
                       </label>
                       <label>
                         Delivery District *
-                        <input
-                          list="booking-districts"
+                        <SuggestInput
                           required
                           value={deliveryDistrictInput}
-                          onChange={e => {
-                            setDeliveryDistrictInput(e.target.value);
+                          onChange={val => {
+                            setDeliveryDistrictInput(val);
                             setDeliveryAreaInput('');
                           }}
-                          placeholder={deliveryStateInput ? `Districts in ${deliveryStateInput}` : 'Select State first or type'}
-                        />
-                        <datalist id="booking-districts">
-                          {Array.from(new Set(
+                          options={Array.from(new Set(
                             locations
                               .filter(l => !deliveryStateInput || l.state.toLowerCase() === deliveryStateInput.toLowerCase())
                               .map(l => l.district)
-                          )).map(dt => (
-                            <option key={dt} value={dt} />
-                          ))}
-                        </datalist>
+                          )).map(dt => ({ value: dt }))}
+                          placeholder={deliveryStateInput ? `Districts in ${deliveryStateInput}` : 'Select State first or type'}
+                        />
                       </label>
                       <label className="wide">
                         Delivery Place / Locality *
-                        <input
+                        <SuggestInput
                           name="delivery_area"
-                          list="booking-places"
                           required
                           value={deliveryAreaInput}
-                          onChange={e => setDeliveryAreaInput(e.target.value)}
-                          placeholder={deliveryDistrictInput ? `Places in ${deliveryDistrictInput} (or type new to auto-save)` : 'Select or type place'}
-                        />
-                        <datalist id="booking-places">
-                          {Array.from(new Set(
+                          onChange={val => setDeliveryAreaInput(val)}
+                          options={Array.from(new Set(
                             locations
                               .filter(l =>
                                 (!deliveryStateInput || l.state.toLowerCase() === deliveryStateInput.toLowerCase()) &&
                                 (!deliveryDistrictInput || l.district.toLowerCase() === deliveryDistrictInput.toLowerCase())
                               )
                               .map(l => l.place)
-                          )).map(pl => (
-                            <option key={pl} value={pl} />
-                          ))}
-                        </datalist>
+                          )).map(pl => ({ value: pl }))}
+                          placeholder={deliveryDistrictInput ? `Places in ${deliveryDistrictInput} (or type new to auto-save)` : 'Select or type place'}
+                        />
                       </label>
                     </div>
                   </div>
@@ -1957,13 +1928,14 @@ export default function App() {
                         {bookingItems.map((item, idx) => (
                           <div className="goods-row-item tight" key={idx}>
                             <div style={{ width: '32%' }}>
-                              <input
-                                list={`goods-list-${idx}`}
+                              <SuggestInput
+                                required
+                                className="table-input"
                                 value={item.goods_name}
-                                onChange={e => {
-                                  const val = e.target.value;
+                                onChange={val => updateItemRow(idx, 'goods_name', val)}
+                                onSelect={opt => {
                                   const catalog = Array.isArray(goodsCatalog) ? goodsCatalog : [];
-                                  const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === val.toLowerCase());
+                                  const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === opt.value.toLowerCase());
                                   if (matched) {
                                     const updated = [...bookingItems];
                                     const q = updated[idx].quantity || 1;
@@ -1976,19 +1948,14 @@ export default function App() {
                                       total_amount: r > 0 ? Math.round(q * r * 100) / 100 : updated[idx].total_amount
                                     };
                                     setBookingItems(updated);
-                                  } else {
-                                    updateItemRow(idx, 'goods_name', val);
                                   }
                                 }}
+                                options={(Array.isArray(goodsCatalog) ? goodsCatalog : []).map(g => ({
+                                  value: g.item_name,
+                                  meta: `${g.package_type} · ₹${g.default_rate}`
+                                }))}
                                 placeholder="Type good or select..."
-                                required
-                                className="table-input"
                               />
-                              <datalist id={`goods-list-${idx}`}>
-                                {(Array.isArray(goodsCatalog) ? goodsCatalog : []).map(g => (
-                                  <option key={g.id} value={g.item_name}>{g.package_type} · ₹{g.default_rate}</option>
-                                ))}
-                              </datalist>
                             </div>
 
                             <div style={{ width: '18%' }}>
@@ -3739,6 +3706,72 @@ function BillTable({
           )}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// Reusable Webpage Suggestion Dropdown (replaces native browser datalist/autofill)
+function SuggestInput({
+  value,
+  onChange,
+  onSelect,
+  options,
+  placeholder,
+  required = false,
+  className = '',
+  name
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  onSelect?: (opt: { value: string; meta?: string }) => void;
+  options: Array<{ value: string; meta?: string }>;
+  placeholder?: string;
+  required?: boolean;
+  className?: string;
+  name?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const filtered = useMemo(() => {
+    const q = (value || '').trim().toLowerCase();
+    if (!q) return options.slice(0, 14);
+    return options.filter(o => o.value.toLowerCase().includes(q)).slice(0, 14);
+  }, [value, options]);
+
+  return (
+    <div className="suggest-wrap">
+      <input
+        name={name}
+        autoComplete="off"
+        required={required}
+        value={value}
+        className={className}
+        placeholder={placeholder}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 160)}
+        onChange={e => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+      />
+      {open && filtered.length > 0 && (
+        <div className="suggestions web-suggestions">
+          {filtered.map((opt, idx) => (
+            <button
+              type="button"
+              key={`${opt.value}-${idx}`}
+              onMouseDown={e => {
+                e.preventDefault();
+                onChange(opt.value);
+                if (onSelect) onSelect(opt);
+                setOpen(false);
+              }}
+            >
+              <span>{opt.value}</span>
+              {opt.meta && <small>{opt.meta}</small>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
