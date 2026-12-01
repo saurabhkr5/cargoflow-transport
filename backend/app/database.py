@@ -16,6 +16,10 @@ SessionLocal = None
 def init_db_engine():
     global engine, SessionLocal
     primary_url = settings.DATABASE_URL
+    if primary_url.startswith("postgres://"):
+        primary_url = primary_url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif primary_url.startswith("postgresql://"):
+        primary_url = primary_url.replace("postgresql://", "postgresql+psycopg://", 1)
     fallback_url = settings.SQLITE_FALLBACK_URL
 
     # If DATABASE_URL is explicitly postgresql, test with short connect_timeout
