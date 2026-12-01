@@ -165,58 +165,78 @@ def create_lr_pdf(booking, bill, customer) -> bytes:
         elements.append(party_table)
         elements.append(Spacer(1, 6))
 
-        # Build simple goods text (itemized if items exist)
+        # Itemized Goods Table (Each item on its own row with Qty, Packing, Rate & Amount)
         items = getattr(booking, "items", None) or []
-        if items:
-            goods_lines = "<br/>".join(
-                f"• {it.goods_name} ({it.package_type}) — {it.quantity} Nos"
-                for it in items
-            )
-        else:
-            goods_lines = booking.goods_description
-
         wt_text = f"{float(booking.weight_kg):.1f} KG" if booking.weight_kg and float(booking.weight_kg) > 0 else "—"
-        goods_table = Table(
+
+        goods_rows = [
             [
-                [
-                    Paragraph("<b>Goods / Items</b>", bold_style),
-                    Paragraph("<b>Qty</b>", bold_style),
-                    Paragraph("<b>Weight</b>", bold_style),
-                    Paragraph("<b>Charges</b>", bold_style),
-                    Paragraph("<b>Amount</b>", right_bold),
-                ],
-                [
-                    Paragraph(goods_lines, body_style),
-                    Paragraph(f"{booking.quantity} Pkgs", body_style),
-                    Paragraph(wt_text, body_style),
-                    Paragraph("Goods Freight<br/>Labour / Hamali<br/>Door Delivery", body_style),
-                    Paragraph(
-                        f"Rs. {float(booking.basic_freight):,.2f}<br/>"
-                        f"Rs. {float(booking.loading_charges):,.2f}<br/>"
-                        f"Rs. {float(booking.delivery_charges):,.2f}",
-                        right_body,
-                    ),
-                ],
-                [
-                    Paragraph("<b>TOTAL</b>", bold_style),
-                    Paragraph(f"<b>{booking.quantity} Pkgs</b>", bold_style),
-                    Paragraph(f"<b>{wt_text}</b>", bold_style),
-                    Paragraph("<b>GRAND TOTAL</b>", bold_style),
-                    Paragraph(f"<b>Rs. {float(bill.total_freight):,.2f}</b>", right_bold),
-                ],
-            ],
-            colWidths=[210, 55, 55, 110, 105],
-        )
+                Paragraph("<b>Goods / Item</b>", bold_style),
+                Paragraph("<b>Packing</b>", bold_style),
+                Paragraph("<b>Qty</b>", right_bold),
+                Paragraph("<b>Rate</b>", right_bold),
+                Paragraph("<b>Amount</b>", right_bold),
+            ]
+        ]
+
+        if items:
+            for it in items:
+                line_amt = float(it.total_amount) if it.total_amount and float(it.total_amount) > 0 else float(it.item_rate) * int(it.quantity)
+                unit_rate = float(it.item_rate) if it.item_rate and float(it.item_rate) > 0 else (line_amt / max(int(it.quantity), 1))
+                goods_rows.append([
+                    Paragraph(it.goods_name, body_style),
+                    Paragraph(it.package_type, body_style),
+                    Paragraph(str(it.quantity), right_body),
+                    Paragraph(f"Rs. {unit_rate:,.2f}", right_body),
+                    Paragraph(f"Rs. {line_amt:,.2f}", right_body),
+                ])
+        else:
+            goods_rows.append([
+                Paragraph(booking.goods_description, body_style),
+                Paragraph("Pkg", body_style),
+                Paragraph(str(booking.quantity), right_body),
+                Paragraph("—", right_body),
+                Paragraph(f"Rs. {float(booking.basic_freight):,.2f}", right_body),
+            ])
+
+        # Extra charges rows (shown cleanly only when > 0, or summarized)
+        if float(booking.loading_charges or 0) > 0:
+            goods_rows.append([
+                Paragraph("Labour / Hamali Charges", body_style),
+                Paragraph("—", body_style),
+                Paragraph("—", right_body),
+                Paragraph("—", right_body),
+                Paragraph(f"Rs. {float(booking.loading_charges):,.2f}", right_body),
+            ])
+        if float(booking.delivery_charges or 0) > 0:
+            goods_rows.append([
+                Paragraph("Door Delivery Charges", body_style),
+                Paragraph("—", body_style),
+                Paragraph("—", right_body),
+                Paragraph("—", right_body),
+                Paragraph(f"Rs. {float(booking.delivery_charges):,.2f}", right_body),
+            ])
+
+        total_row_idx = len(goods_rows)
+        goods_rows.append([
+            Paragraph(f"<b>TOTAL</b> (Weight: {wt_text})", bold_style),
+            Paragraph("", body_style),
+            Paragraph(f"<b>{booking.quantity} Pkgs</b>", right_bold),
+            Paragraph("<b>GRAND TOTAL</b>", right_bold),
+            Paragraph(f"<b>Rs. {float(bill.total_freight):,.2f}</b>", right_bold),
+        ])
+
+        goods_table = Table(goods_rows, colWidths=[215, 85, 55, 85, 95])
         goods_table.setStyle(
             TableStyle(
                 [
                     ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f5f9")),
-                    ("BACKGROUND", (0, 2), (-1, 2), colors.HexColor("#eff6ff")),
+                    ("BACKGROUND", (0, total_row_idx), (-1, total_row_idx), colors.HexColor("#eff6ff")),
                     ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#94a3b8")),
                     ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#e2e8f0")),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("TOPPADDING", (0, 0), (-1, -1), 5),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
                     ("LEFTPADDING", (0, 0), (-1, -1), 6),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 6),
                 ]

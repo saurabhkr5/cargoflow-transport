@@ -354,6 +354,16 @@ export default function App() {
   const [bookingItems, setBookingItems] = useState<GoodsItemRow[]>([
     { goods_name: '', package_type: 'Carton', quantity: 1, item_rate: 0, total_amount: 0, save_to_master: false }
   ]);
+  const [savedPackings, setSavedPackings] = useState<string[]>(() => {
+    const defaults = ['Carton', 'Bag', 'Box', 'Bundle', 'Bale', 'Drum', 'Crate', 'Piece', 'Tin', 'Roll'];
+    try {
+      const raw = localStorage.getItem('cf_packing_types');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.from(new Set([...defaults, ...(Array.isArray(parsed) ? parsed : [])]));
+    } catch {
+      return defaults;
+    }
+  });
   const [loadingCharge, setLoadingCharge] = useState<number>(0);
   const [deliveryFee, setDeliveryFee] = useState<number>(0);
   const [optionalWeight, setOptionalWeight] = useState<string>('');
@@ -761,6 +771,16 @@ export default function App() {
 
     // Auto-save newly typed State -> District -> Place if not in catalog
     await saveLocationIfNew(deliveryStateInput, deliveryDistrictInput, deliveryAreaInput);
+
+    // Auto-save any newly typed packing types for future bookings
+    const newPackings = bookingItems
+      .map(it => it.package_type.trim())
+      .filter(p => p && !savedPackings.some(sp => sp.toLowerCase() === p.toLowerCase()));
+    if (newPackings.length > 0) {
+      const merged = Array.from(new Set([...savedPackings, ...newPackings]));
+      setSavedPackings(merged);
+      localStorage.setItem('cf_packing_types', JSON.stringify(merged));
+    }
 
     const cityJoined = [deliveryDistrictInput.trim(), deliveryStateInput.trim()].filter(Boolean).join(', ') || destinationCityInput.trim();
 
@@ -1959,18 +1979,19 @@ export default function App() {
                             </div>
 
                             <div style={{ width: '18%' }}>
-                              <select
-                                value={item.package_type}
-                                onChange={e => updateItemRow(idx, 'package_type', e.target.value)}
+                              <SuggestInput
+                                required
                                 className="table-input"
-                              >
-                                <option value="Carton">Carton</option>
-                                <option value="Bag">Bag (Bora)</option>
-                                <option value="Box">Box (Peti)</option>
-                                <option value="Bundle">Bundle</option>
-                                <option value="Drum">Drum</option>
-                                <option value="Piece">Piece</option>
-                              </select>
+                                value={item.package_type}
+                                onChange={val => updateItemRow(idx, 'package_type', val)}
+                                options={Array.from(
+                                  new Set([
+                                    ...savedPackings,
+                                    ...(Array.isArray(goodsCatalog) ? goodsCatalog.map(g => g.package_type).filter(Boolean) : [])
+                                  ])
+                                ).map(p => ({ value: p }))}
+                                placeholder="Type or select..."
+                              />
                             </div>
 
                             <div style={{ width: '12%' }}>
