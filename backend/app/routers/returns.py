@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
+from app.core.security import require_roles
 
 router = APIRouter(prefix="/api/returns", tags=["Bill Returns & POD Reconciliation"])
 
@@ -102,7 +103,8 @@ def list_pending_returns(db: Session = Depends(get_db)):
 def reconcile_bill_return(
     bill_number: str,
     payload: schemas.RunsheetDeliveryUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin", "booking_clerk", "cashier")),
 ):
     bill = db.query(models.Bill).options(joinedload(models.Bill.booking), joinedload(models.Bill.payments)).filter(models.Bill.bill_number == bill_number).first()
     if not bill:

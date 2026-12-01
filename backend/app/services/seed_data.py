@@ -1,12 +1,61 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from sqlalchemy.orm import Session
-from app.models import User, Customer, CustomerAddress, Vehicle, Booking, Bill, Payment, DispatchRunsheet, RunsheetItem, AuditLog, GoodItemMaster
+from app.models import User, Customer, CustomerAddress, Vehicle, Booking, Bill, Payment, DispatchRunsheet, RunsheetItem, AuditLog, GoodItemMaster, LocationMaster
 from app.core.security import get_password_hash
 
+
+def _seed_locations_and_roles(db: Session):
+    # Ensure driver account exists even on existing DBs
+    if not db.query(User).filter(User.email == "driver@cargoflow.com").first():
+        db.add(User(
+            name="Ramesh Yadav (Driver)",
+            email="driver@cargoflow.com",
+            password_hash=get_password_hash("driver123"),
+            role="driver",
+            phone="9822114455"
+        ))
+        db.commit()
+
+    # Seed Indian State -> District -> Place catalog if empty
+    if not db.query(LocationMaster).first():
+        seed_locs = [
+            # Bihar
+            ("Bihar", "Patna", "Kankarbagh"), ("Bihar", "Patna", "Boring Road"), ("Bihar", "Patna", "Danapur"), ("Bihar", "Patna", "Fatuha"), ("Bihar", "Patna", "Patna City"), ("Bihar", "Patna", "Bihta"),
+            ("Bihar", "Gaya", "Bodh Gaya"), ("Bihar", "Gaya", "Tekari"), ("Bihar", "Gaya", "Sherghati"), ("Bihar", "Gaya", "Gaya Junction Market"),
+            ("Bihar", "Muzaffarpur", "Motijheel"), ("Bihar", "Muzaffarpur", "Kanti"), ("Bihar", "Muzaffarpur", "Mithanpura"), ("Bihar", "Muzaffarpur", "Bhagwanpur"),
+            ("Bihar", "Bhagalpur", "Tilkamanjhi"), ("Bihar", "Bhagalpur", "Sultanganj"), ("Bihar", "Bhagalpur", "Naugachhia"), ("Bihar", "Bhagalpur", "Kahalgaon"),
+            ("Bihar", "Darbhanga", "Laheriasarai"), ("Bihar", "Darbhanga", "Donar"), ("Bihar", "Darbhanga", "Benipur"),
+            ("Bihar", "Purnia", "Line Bazar"), ("Bihar", "Purnia", "Gulabbagh"), ("Bihar", "Purnia", "Banmankhi"),
+            ("Bihar", "Begusarai", "Barauni"), ("Bihar", "Begusarai", "Subhash Chowk"), ("Bihar", "Begusarai", "Teghra"),
+            ("Bihar", "Samastipur", "Dalsinghsarai"), ("Bihar", "Samastipur", "Rosera"), ("Bihar", "Samastipur", "Tajpur"),
+            ("Bihar", "Nalanda", "Bihar Sharif"), ("Bihar", "Nalanda", "Rajgir"), ("Bihar", "Nalanda", "Hilsa"),
+            ("Bihar", "Saran", "Chhapra"), ("Bihar", "Saran", "Sonpur"), ("Bihar", "Saran", "Marhaura"),
+            ("Bihar", "Rohtas", "Sasaram"), ("Bihar", "Rohtas", "Dehri On Sone"), ("Bihar", "Rohtas", "Bikramganj"),
+            # Maharashtra
+            ("Maharashtra", "Mumbai", "Vashi"), ("Maharashtra", "Mumbai", "Ghatkopar"), ("Maharashtra", "Mumbai", "Andheri"), ("Maharashtra", "Mumbai", "Mulund"),
+            ("Maharashtra", "Thane", "Bhiwandi"), ("Maharashtra", "Thane", "Wagle Estate"), ("Maharashtra", "Thane", "Majiwada"), ("Maharashtra", "Thane", "Kalyan"),
+            ("Maharashtra", "Pune", "Chakan"), ("Maharashtra", "Pune", "Pimpri-Chinchwad"), ("Maharashtra", "Pune", "Hadapsar"),
+            # Delhi
+            ("Delhi", "New Delhi", "Okhla Industrial Area"), ("Delhi", "North Delhi", "Azadpur Mandi"), ("Delhi", "East Delhi", "Patparganj"),
+            # Uttar Pradesh
+            ("Uttar Pradesh", "Lucknow", "Transport Nagar"), ("Uttar Pradesh", "Lucknow", "Alambagh"), ("Uttar Pradesh", "Varanasi", "Lahartara"), ("Uttar Pradesh", "Kanpur", "Transport Nagar"), ("Uttar Pradesh", "Gautam Buddha Nagar", "Noida Sector 63"),
+            # Jharkhand
+            ("Jharkhand", "Ranchi", "Kokar"), ("Jharkhand", "Ranchi", "Upper Bazar"), ("Jharkhand", "East Singhbhum", "Jamshedpur"), ("Jharkhand", "Dhanbad", "Bank More"),
+            # West Bengal
+            ("West Bengal", "Kolkata", "Burrabazar"), ("West Bengal", "Howrah", "Sankrail"), ("West Bengal", "Darjeeling", "Siliguri"),
+            # Gujarat
+            ("Gujarat", "Ahmedabad", "Narol"), ("Gujarat", "Surat", "Pandesara"), ("Gujarat", "Vadodara", "Makarpura"),
+        ]
+        for st, dt, pl in seed_locs:
+            db.add(LocationMaster(state=st, district=dt, place=pl))
+        db.commit()
+
+
 def seed_initial_data(db: Session):
+    _seed_locations_and_roles(db)
     # Check if already seeded
-    if db.query(User).first():
+    if db.query(User).filter(User.email == "admin@cargoflow.com").first():
         return
 
     # 1. Users

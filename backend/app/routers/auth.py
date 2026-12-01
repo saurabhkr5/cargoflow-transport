@@ -2,7 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models, schemas
-from app.core.security import verify_password, create_access_token, get_password_hash
+from app.core.security import (
+    verify_password,
+    create_access_token,
+    get_password_hash,
+    require_roles,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -22,11 +27,18 @@ def login(payload: schemas.UserLogin, db: Session = Depends(get_db)):
     return {"access_token": access_token, "token_type": "bearer", "user": user}
 
 @router.get("/users", response_model=list[schemas.UserOut])
-def list_system_users(db: Session = Depends(get_db)):
-    return db.query(models.User).filter(models.User.active == True).all()
+def list_system_users(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin")),
+):
+    return db.query(models.User).order_by(models.User.id).all()
 
 @router.post("/register", response_model=schemas.UserOut)
-def register_user(payload: schemas.UserCreate, db: Session = Depends(get_db)):
+def register_user(
+    payload: schemas.UserCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin")),
+):
     existing = db.query(models.User).filter(models.User.email == payload.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -38,6 +50,20 @@ def register_user(payload: schemas.UserCreate, db: Session = Depends(get_db)):
         phone=payload.phone
     )
     db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+@router.patch("/users/{user_id}/toggle", response_model=schemas.UserOut)
+def toggle_user_active(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin")),
+):
+    user = db.get(models.User, user_id)
+    if not user:
+        raise HTTPException(404, "User not found")
+    user.active = not user.active
     db.commit()
     db.refresh(user)
     return user

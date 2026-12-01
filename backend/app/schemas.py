@@ -331,3 +331,13 @@ class AuditLogOut(BaseModel):
     details: str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+# --- Cascading Location Master Schemas ---
+class LocationIn(BaseModel):
+    state: str
+    district: str
+    place: str
+
+class LocationOut(LocationIn):
+    id: int
+    model_config = ConfigDict(from_attributes=True)

@@ -204,6 +204,22 @@ interface ReportInsights {
   top_customers?: Array<{ name: string; bookings: number; billed: number; collected: number }>;
 }
 
+interface LocationItem {
+  id: number;
+  state: string;
+  district: string;
+  place: string;
+}
+
+interface StaffUser {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  phone?: string;
+  active: boolean;
+}
+
 function money(n: number | string) {
   const num = typeof n === 'string' ? parseFloat(n) : n;
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(num || 0);
@@ -219,19 +235,47 @@ const navItems = [
   ['Bill Returns', ClipboardCheck],
   ['Outstanding', Wallet],
   ['Collections', IndianRupee],
-  ['Reports', BarChart3]
+  ['Reports', BarChart3],
+  ['Staff Accounts', ShieldCheck]
 ] as const;
+
+const ROLE_NAV_MAP: Record<string, string[]> = {
+  admin: ['Overview', 'Customers', 'New Booking', 'Bill Register', 'Warehouse', 'Dispatch', 'Bill Returns', 'Outstanding', 'Collections', 'Reports', 'Staff Accounts'],
+  booking_clerk: ['Overview', 'Customers', 'New Booking', 'Bill Register', 'Warehouse', 'Dispatch', 'Bill Returns'],
+  cashier: ['Overview', 'Bill Register', 'Bill Returns', 'Outstanding', 'Collections', 'Reports'],
+  driver: ['Dispatch', 'Bill Returns']
+};
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin / Owner',
+  booking_clerk: 'Booking Clerk',
+  cashier: 'Cashier (Accounts)',
+  driver: 'Driver / Field Staff'
+};
 
 export default function App() {
   const [authToken, setAuthToken] = useState<string | null>(() => localStorage.getItem('cf_token'));
+  const [currentUser, setCurrentUser] = useState<{ id?: number; name: string; email: string; role: string } | null>(() => {
+    try {
+      const raw = localStorage.getItem('cf_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [viewMode, setViewMode] = useState<'landing' | 'app'>(() =>
     localStorage.getItem('cf_token') ? 'app' : 'landing'
   );
-  const [page, setPage] = useState<string>('Overview');
+  const userRole = currentUser?.role || 'booking_clerk';
+  const allowedPages = ROLE_NAV_MAP[userRole] || ['Overview'];
+
+  const [page, setPage] = useState<string>(() => allowedPages[0] || 'Overview');
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [bills, setBills] = useState<Bill[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [goodsCatalog, setGoodsCatalog] = useState<GoodMaster[]>([]);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
+  const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
   const [runsheets, setRunsheets] = useState<Runsheet[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [insights, setInsights] = useState<ReportInsights | null>(null);
@@ -249,7 +293,6 @@ export default function App() {
   const [billDateTo, setBillDateTo] = useState('');
   const [dashboardDateFilter, setDashboardDateFilter] = useState<'ALL' | 'TODAY' | '7D' | '30D'>('ALL');
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
-  const [activeRole, setActiveRole] = useState<'Admin' | 'Booking Clerk' | 'Cashier' | 'Driver'>('Admin');
   
   // User Screen Adjustable Controls
   const [zoomScale, setZoomScale] = useState<number>(() => {
@@ -273,18 +316,21 @@ export default function App() {
   const [loadingListOpen, setLoadingListOpen] = useState(false);
   const [warehouseAreaFilter, setWarehouseAreaFilter] = useState<string>('ALL');
   const [returnsDispatchFilter, setReturnsDispatchFilter] = useState<string>('ALL');
+  const [selectedRunsheetVehicle, setSelectedRunsheetVehicle] = useState<string>('');
+  const [runsheetDriverName, setRunsheetDriverName] = useState<string>('');
+  const [runsheetDriverMobile, setRunsheetDriverMobile] = useState<string>('');
 
-  // Customer Management States
+  // Customer Management States (with Cascading State -> District -> Place)
   const [customerFilterQuery, setCustomerFilterQuery] = useState('');
   const [selectedCustomerProfile, setSelectedCustomerProfile] = useState<Customer | null>(null);
   const [customerSummaryData, setCustomerSummaryData] = useState<any>(null);
   const [newCustomerDraft, setNewCustomerDraft] = useState({ name: '', mobile: '', email: '' });
-  const [newCustomerAddresses, setNewCustomerAddresses] = useState<Address[]>([
-    { label: 'Main Office / Shop', address_line: '', city: 'Mumbai', area: '', postal_code: '', is_default: true }
+  const [newCustomerAddresses, setNewCustomerAddresses] = useState<Array<Address & { state: string; district: string }>>([
+    { label: 'Main Office / Shop', address_line: '', state: '', district: '', city: '', area: '', postal_code: '', is_default: true }
   ]);
   const [addAddressOpen, setAddAddressOpen] = useState(false);
 
-  // Search & Autocomplete for Bookings (Separate Booking Customer, Sender, Receiver, Payer)
+  // Search & Autocomplete for Bookings (Zero Generic Pre-fills)
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerSuggestions, setCustomerSuggestions] = useState<Customer[]>([]);
   const [selectedBookingCustomer, setSelectedBookingCustomer] = useState<Customer | null>(null);
@@ -293,36 +339,59 @@ export default function App() {
   const [receiverNameInput, setReceiverNameInput] = useState('');
   const [receiverMobileInput, setReceiverMobileInput] = useState('');
   const [deliveryAddressInput, setDeliveryAddressInput] = useState('');
+  const [deliveryStateInput, setDeliveryStateInput] = useState('');
+  const [deliveryDistrictInput, setDeliveryDistrictInput] = useState('');
   const [deliveryAreaInput, setDeliveryAreaInput] = useState('');
-  const [destinationCityInput, setDestinationCityInput] = useState('Mumbai');
+  const [destinationCityInput, setDestinationCityInput] = useState('');
   const [paymentTermsInput, setPaymentTermsInput] = useState('To Pay');
   const [payerMode, setPayerMode] = useState<'Receiver' | 'Sender' | 'Booking Customer' | 'Custom'>('Receiver');
   const [customPayerName, setCustomPayerName] = useState('');
   const [bookingPreviewOpen, setBookingPreviewOpen] = useState(false);
   const [lastCreatedBill, setLastCreatedBill] = useState<{ bill_number: string; total_amount: number } | null>(null);
 
-  // New Booking Dynamic Items & Auto-Calculations
+  // New Booking Dynamic Items & Auto-Calculations (Starts clean, 0 default other charges)
   const [bookingItems, setBookingItems] = useState<GoodsItemRow[]>([
-    { goods_name: 'Grocery & FMCG', package_type: 'Carton', quantity: 10, item_rate: 100, total_amount: 1000, save_to_master: false }
+    { goods_name: '', package_type: 'Carton', quantity: 1, item_rate: 0, total_amount: 0, save_to_master: false }
   ]);
-  const [loadingCharge, setLoadingCharge] = useState<number>(100);
-  const [deliveryFee, setDeliveryFee] = useState<number>(50);
+  const [loadingCharge, setLoadingCharge] = useState<number>(0);
+  const [deliveryFee, setDeliveryFee] = useState<number>(0);
   const [optionalWeight, setOptionalWeight] = useState<string>('');
+
+  const authFetch = async (url: string, options: RequestInit = {}) => {
+    const token = localStorage.getItem('cf_token');
+    const headers: Record<string, string> = {
+      ...(options.headers as Record<string, string> || {})
+    };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401 && token) {
+      localStorage.removeItem('cf_token');
+      localStorage.removeItem('cf_user');
+      setAuthToken(null);
+      setCurrentUser(null);
+      setViewMode('landing');
+    }
+    return res;
+  };
 
   // Initial Data Fetch
   const loadData = () => {
-    fetch(`${API}/reports/summary`).then(r => r.json()).then(d => setSummary(d && !d.detail ? d : null)).catch(() => {});
-    fetch(`${API}/reports/insights`).then(r => r.json()).then(d => setInsights(d && !d.detail ? d : null)).catch(() => {});
-    fetch(`${API}/bills`).then(r => r.json()).then(d => setBills(Array.isArray(d) ? d : [])).catch(() => setBills([]));
-    fetch(`${API}/customers`).then(r => r.json()).then(d => setCustomers(Array.isArray(d) ? d : [])).catch(() => setCustomers([]));
-    fetch(`${API}/goods`).then(r => r.json()).then(d => setGoodsCatalog(Array.isArray(d) ? d : [])).catch(() => setGoodsCatalog([]));
-    fetch(`${API}/warehouse/inventory`).then(r => r.json()).then(d => setWarehouseData(d && !d.detail ? d : null)).catch(() => {});
-    fetch(`${API}/dispatch/runsheets`).then(r => r.json()).then(d => setRunsheets(Array.isArray(d) ? d : [])).catch(() => setRunsheets([]));
-    fetch(`${API}/dispatch/vehicles`).then(r => r.json()).then(d => setVehicles(Array.isArray(d) ? d : [])).catch(() => setVehicles([]));
-    fetch(`${API}/returns/dispatches`).then(r => r.json()).then(d => setDispatchReturns(Array.isArray(d) ? d : [])).catch(() => setDispatchReturns([]));
-    fetch(`${API}/reports/aging`).then(r => r.json()).then(d => setAgingData(d && !d.detail ? d : null)).catch(() => {});
-    fetch(`${API}/reports/areas`).then(r => r.json()).then(d => setAreaPerfData(Array.isArray(d) ? d : [])).catch(() => setAreaPerfData([]));
-    fetch(`${API}/payments/collections-summary`).then(r => r.json()).then(d => setPayments(Array.isArray(d?.payments) ? d.payments : [])).catch(() => setPayments([]));
+    authFetch(`${API}/reports/summary`).then(r => r.json()).then(d => setSummary(d && !d.detail ? d : null)).catch(() => {});
+    authFetch(`${API}/reports/insights`).then(r => r.json()).then(d => setInsights(d && !d.detail ? d : null)).catch(() => {});
+    authFetch(`${API}/bills`).then(r => r.json()).then(d => setBills(Array.isArray(d) ? d : [])).catch(() => setBills([]));
+    authFetch(`${API}/customers`).then(r => r.json()).then(d => setCustomers(Array.isArray(d) ? d : [])).catch(() => setCustomers([]));
+    authFetch(`${API}/goods`).then(r => r.json()).then(d => setGoodsCatalog(Array.isArray(d) ? d : [])).catch(() => setGoodsCatalog([]));
+    authFetch(`${API}/locations`).then(r => r.json()).then(d => setLocations(Array.isArray(d) ? d : [])).catch(() => setLocations([]));
+    authFetch(`${API}/warehouse/inventory`).then(r => r.json()).then(d => setWarehouseData(d && !d.detail ? d : null)).catch(() => {});
+    authFetch(`${API}/dispatch/runsheets`).then(r => r.json()).then(d => setRunsheets(Array.isArray(d) ? d : [])).catch(() => setRunsheets([]));
+    authFetch(`${API}/dispatch/vehicles`).then(r => r.json()).then(d => setVehicles(Array.isArray(d) ? d : [])).catch(() => setVehicles([]));
+    authFetch(`${API}/returns/dispatches`).then(r => r.json()).then(d => setDispatchReturns(Array.isArray(d) ? d : [])).catch(() => setDispatchReturns([]));
+    authFetch(`${API}/reports/aging`).then(r => r.json()).then(d => setAgingData(d && !d.detail ? d : null)).catch(() => {});
+    authFetch(`${API}/reports/areas`).then(r => r.json()).then(d => setAreaPerfData(Array.isArray(d) ? d : [])).catch(() => setAreaPerfData([]));
+    authFetch(`${API}/payments/collections-summary`).then(r => r.json()).then(d => setPayments(Array.isArray(d?.payments) ? d.payments : [])).catch(() => setPayments([]));
+    if ((currentUser?.role || '') === 'admin') {
+      authFetch(`${API}/auth/users`).then(r => r.json()).then(d => setStaffUsers(Array.isArray(d) ? d : [])).catch(() => setStaffUsers([]));
+    }
   };
 
   useEffect(() => {
@@ -500,7 +569,7 @@ export default function App() {
     setSelectedBill(b);
     setBillDetailData(null);
     try {
-      const r = await fetch(`${API}/bills/${b.bill_number}`);
+      const r = await authFetch(`${API}/bills/${b.bill_number}`);
       if (r.ok) {
         const d = await r.json();
         setBillDetailData(d);
@@ -510,12 +579,37 @@ export default function App() {
     }
   };
 
+  // Helper to auto-save new State -> District -> Place if not in catalog
+  const saveLocationIfNew = async (state: string, district: string, place: string) => {
+    const st = state.trim();
+    const dt = district.trim();
+    const pl = place.trim();
+    if (!st || !dt || !pl) return;
+    const exists = locations.some(
+      l =>
+        l.state.toLowerCase() === st.toLowerCase() &&
+        l.district.toLowerCase() === dt.toLowerCase() &&
+        l.place.toLowerCase() === pl.toLowerCase()
+    );
+    if (!exists) {
+      try {
+        await authFetch(`${API}/locations`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: st, district: dt, place: pl })
+        });
+      } catch {
+        // ignore non-blocking save
+      }
+    }
+  };
+
   // Select Customer to view profile, bookings & balance
   const selectCustomerProfile = async (c: Customer) => {
     setSelectedCustomerProfile(c);
     setCustomerSummaryData(null);
     try {
-      const r = await fetch(`${API}/customers/${c.id}/summary`);
+      const r = await authFetch(`${API}/customers/${c.id}/summary`);
       if (r.ok) {
         const d = await r.json();
         setCustomerSummaryData(d);
@@ -534,21 +628,24 @@ export default function App() {
       label: String(fd.get('label') || 'Branch / Godown'),
       address_line: String(fd.get('address_line')),
       area: String(fd.get('area')),
-      city: String(fd.get('city') || 'Mumbai'),
+      city: String(fd.get('city') || ''),
       postal_code: String(fd.get('postal_code') || '') || null,
       is_default: false
     };
     try {
-      const r = await fetch(`${API}/customers/${selectedCustomerProfile.id}/addresses`, {
+      const r = await authFetch(`${API}/customers/${selectedCustomerProfile.id}/addresses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (!r.ok) throw new Error('Could not add address');
+      if (!r.ok) {
+        const errD = await r.json().catch(() => ({}));
+        throw new Error(errD.detail || 'Could not add address');
+      }
       showNotice('New delivery/office address saved to customer!');
       setAddAddressOpen(false);
       loadData();
-      const updatedRes = await fetch(`${API}/customers/${selectedCustomerProfile.id}`);
+      const updatedRes = await authFetch(`${API}/customers/${selectedCustomerProfile.id}`);
       if (updatedRes.ok) setSelectedCustomerProfile(await updatedRes.json());
     } catch (err: any) {
       showNotice(err.message, 'error');
@@ -561,9 +658,23 @@ export default function App() {
     const fd = new FormData(e.currentTarget);
     const validAddresses = newCustomerAddresses.filter(a => a.address_line.trim() && a.area.trim());
     if (validAddresses.length === 0) {
-      showNotice('Please enter at least one complete address and area', 'error');
+      showNotice('Please enter at least one complete address, district, and place', 'error');
       return;
     }
+
+    // Auto-save any newly typed State/District/Place
+    for (const addr of validAddresses) {
+      await saveLocationIfNew(addr.state, addr.district, addr.area);
+    }
+
+    const formattedAddresses = validAddresses.map(a => ({
+      label: a.label || 'Main Office / Shop',
+      address_line: a.address_line.trim(),
+      area: a.area.trim(),
+      city: [a.district.trim(), a.state.trim()].filter(Boolean).join(', ') || a.city.trim(),
+      postal_code: a.postal_code || null,
+      is_default: a.is_default
+    }));
 
     const payload = {
       name: String(fd.get('name')),
@@ -573,11 +684,11 @@ export default function App() {
       gst_number: String(fd.get('gst_number') || '').trim() || null,
       credit_limit: Number(fd.get('credit_limit')) || 50000,
       notes: String(fd.get('notes') || '').trim() || null,
-      addresses: validAddresses
+      addresses: formattedAddresses
     };
 
     try {
-      const r = await fetch(`${API}/customers`, {
+      const r = await authFetch(`${API}/customers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -588,7 +699,7 @@ export default function App() {
       (e.target as HTMLFormElement).reset();
       setNewCustomerDraft({ name: '', mobile: '', email: '' });
       setNewCustomerAddresses([
-        { label: 'Main Office / Shop', address_line: '', city: 'Mumbai', area: '', postal_code: '', is_default: true }
+        { label: 'Main Office / Shop', address_line: '', state: '', district: '', city: '', area: '', postal_code: '', is_default: true }
       ]);
       loadData();
       selectCustomerProfile(d);
@@ -604,13 +715,18 @@ export default function App() {
       return;
     }
     if (!senderNameInput.trim() || !receiverNameInput.trim() || !deliveryAddressInput.trim() || !deliveryAreaInput.trim()) {
-      showNotice('Please complete Sender, Receiver, Delivery Address, and Delivery Area', 'error');
+      showNotice('Please complete Sender, Receiver, Delivery Address, and Delivery Place', 'error');
       return;
     }
     if (bookingItems.length === 0 || !bookingItems[0].goods_name.trim()) {
       showNotice('Please enter at least one goods item', 'error');
       return;
     }
+
+    // Auto-save newly typed State -> District -> Place if not in catalog
+    await saveLocationIfNew(deliveryStateInput, deliveryDistrictInput, deliveryAreaInput);
+
+    const cityJoined = [deliveryDistrictInput.trim(), deliveryStateInput.trim()].filter(Boolean).join(', ') || destinationCityInput.trim();
 
     const payload = {
       booking_party_id: selectedBookingCustomer.id,
@@ -619,7 +735,7 @@ export default function App() {
       receiver_name: receiverNameInput.trim(),
       receiver_mobile: receiverMobileInput.trim() || null,
       delivery_address: deliveryAddressInput.trim(),
-      destination_city: destinationCityInput.trim() || 'Mumbai',
+      destination_city: cityJoined || deliveryAreaInput.trim(),
       delivery_area: deliveryAreaInput.trim(),
       quantity: totalPackagesCount,
       weight_kg: optionalWeight.trim() ? Number(optionalWeight) : null,
@@ -640,7 +756,7 @@ export default function App() {
     };
 
     try {
-      const r = await fetch(`${API}/bookings`, {
+      const r = await authFetch(`${API}/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -657,8 +773,13 @@ export default function App() {
       setReceiverNameInput('');
       setReceiverMobileInput('');
       setDeliveryAddressInput('');
+      setDeliveryStateInput('');
+      setDeliveryDistrictInput('');
       setDeliveryAreaInput('');
-      setBookingItems([{ goods_name: 'Grocery & FMCG', package_type: 'Carton', quantity: 10, item_rate: 100, total_amount: 1000 }]);
+      setDestinationCityInput('');
+      setBookingItems([{ goods_name: '', package_type: 'Carton', quantity: 1, item_rate: 0, total_amount: 0, save_to_master: false }]);
+      setLoadingCharge(0);
+      setDeliveryFee(0);
       setOptionalWeight('');
       loadData();
 
@@ -690,7 +811,7 @@ export default function App() {
     };
 
     try {
-      const r = await fetch(`${API}/payments/bills/${paymentModalBill.bill_number}`, {
+      const r = await authFetch(`${API}/payments/bills/${paymentModalBill.bill_number}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -727,7 +848,7 @@ export default function App() {
     };
 
     try {
-      const r = await fetch(`${API}/returns/reconcile/${podModalBill.bill_number}`, {
+      const r = await authFetch(`${API}/returns/reconcile/${podModalBill.bill_number}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -745,10 +866,10 @@ export default function App() {
   // Handle Cash Verification by Cashier
   const handleVerifyCash = async (paymentId: number) => {
     try {
-      const r = await fetch(`${API}/payments/${paymentId}/verify-cash`, {
+      const r = await authFetch(`${API}/payments/${paymentId}/verify-cash`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verified_by: `Cashier (${activeRole})`, notes: 'Cash counted in drawer' })
+        body: JSON.stringify({ verified_by: currentUser?.name || 'Cashier', notes: 'Cash counted in drawer' })
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.detail || 'Verification failed');
@@ -768,16 +889,16 @@ export default function App() {
     }
     const fd = new FormData(e.currentTarget);
     const payload = {
-      vehicle_number: String(fd.get('vehicle_number')),
-      driver_name: String(fd.get('driver_name')),
-      driver_mobile: String(fd.get('driver_mobile')),
+      vehicle_number: selectedRunsheetVehicle || String(fd.get('vehicle_number')),
+      driver_name: runsheetDriverName.trim(),
+      driver_mobile: runsheetDriverMobile.trim(),
       route_area: String(fd.get('route_area')),
       bill_ids: runsheetSelectedBills,
       notes: String(fd.get('notes') || '') || null
     };
 
     try {
-      const r = await fetch(`${API}/dispatch/runsheets`, {
+      const r = await authFetch(`${API}/dispatch/runsheets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -787,8 +908,50 @@ export default function App() {
       showNotice(`Trip ${d.runsheet_number} created with ${d.total_bills} bills dispatched!`);
       setCreateRunsheetOpen(false);
       setRunsheetSelectedBills([]);
+      setSelectedRunsheetVehicle('');
+      setRunsheetDriverName('');
+      setRunsheetDriverMobile('');
       loadData();
       setPage('Dispatch');
+    } catch (err: any) {
+      showNotice(err.message, 'error');
+    }
+  };
+
+  // Admin: Create or Toggle Staff User
+  const handleCreateStaffUser = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const payload = {
+      name: String(fd.get('name')),
+      email: String(fd.get('email')),
+      password: String(fd.get('password')),
+      role: String(fd.get('role')),
+      phone: String(fd.get('phone') || '') || null
+    };
+    try {
+      const r = await authFetch(`${API}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Could not create staff user');
+      showNotice(`Staff account "${d.name}" (${ROLE_LABELS[d.role] || d.role}) created!`);
+      (e.target as HTMLFormElement).reset();
+      loadData();
+    } catch (err: any) {
+      showNotice(err.message, 'error');
+    }
+  };
+
+  const handleToggleStaffUser = async (userId: number) => {
+    try {
+      const r = await authFetch(`${API}/auth/users/${userId}/toggle`, { method: 'PATCH' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Action failed');
+      showNotice(`Account ${d.email} is now ${d.active ? 'Active' : 'Disabled'}.`);
+      loadData();
     } catch (err: any) {
       showNotice(err.message, 'error');
     }
@@ -802,9 +965,18 @@ export default function App() {
     { title: 'Outstanding Amount', value: summary ? money(summary.outstanding) : '—', sub: `${(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} bills pending collection`, icon: CircleAlert, color: 'orange' },
   ];
 
+  const canEditBookings = userRole === 'admin' || userRole === 'booking_clerk';
+  const canCollectCash = userRole === 'admin' || userRole === 'cashier';
+  const canReconcileReturns = userRole === 'admin' || userRole === 'booking_clerk' || userRole === 'cashier';
+
   const handleLoginSuccess = (token: string, user: any) => {
     localStorage.setItem('cf_token', token);
-    if (user) localStorage.setItem('cf_user', JSON.stringify(user));
+    if (user) {
+      localStorage.setItem('cf_user', JSON.stringify(user));
+      setCurrentUser(user);
+      const userAllowed = ROLE_NAV_MAP[user.role] || ['Overview'];
+      setPage(userAllowed[0] || 'Overview');
+    }
     setAuthToken(token);
     setViewMode('app');
     loadData();
@@ -814,6 +986,7 @@ export default function App() {
     localStorage.removeItem('cf_token');
     localStorage.removeItem('cf_user');
     setAuthToken(null);
+    setCurrentUser(null);
     setViewMode('landing');
   };
 
@@ -850,48 +1023,40 @@ export default function App() {
         <div className="workspace">OPERATIONS</div>
         
         <nav>
-          {navItems.map(([label, Icon]) => {
-            let badge = null;
-            if (label === 'Outstanding' && summary?.unpaid_bills) badge = summary.unpaid_bills;
-            if (label === 'Warehouse' && summary?.in_warehouse_bills) badge = summary.in_warehouse_bills;
-            if (label === 'Bill Returns' && summary?.unreturned_bills) badge = summary.unreturned_bills;
+          {navItems
+            .filter(([label]) => allowedPages.includes(label))
+            .map(([label, Icon]) => {
+              let badge = null;
+              if (label === 'Outstanding' && summary?.unpaid_bills) badge = summary.unpaid_bills;
+              if (label === 'Warehouse' && summary?.in_warehouse_bills) badge = summary.in_warehouse_bills;
+              if (label === 'Bill Returns' && summary?.unreturned_bills) badge = summary.unreturned_bills;
 
-            const displayLabel = 
-              label === 'Outstanding' ? 'Pending Balance' :
-              label === 'Bill Returns' ? 'Bill Returns & Reconciliation' :
-              label === 'Collections' ? 'Cashier Desk' : label;
+              const displayLabel =
+                label === 'Outstanding' ? 'Pending Balance' :
+                label === 'Bill Returns' ? 'Bill Returns & Reconciliation' :
+                label === 'Collections' ? 'Cashier Desk' : label;
 
-            return (
-              <button
-                key={label}
-                className={`navitem ${page === label ? 'active' : ''}`}
-                onClick={() => { setPage(label); setQuery(''); }}
-                title={displayLabel}
-              >
-                <Icon size={18} />
-                <span className="navitem-text">{displayLabel}</span>
-                {badge ? <i>{badge}</i> : null}
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={label}
+                  className={`navitem ${page === label ? 'active' : ''}`}
+                  onClick={() => { setPage(label); setQuery(''); }}
+                  title={displayLabel}
+                >
+                  <Icon size={18} />
+                  <span className="navitem-text">{displayLabel}</span>
+                  {badge ? <i>{badge}</i> : null}
+                </button>
+              );
+            })}
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="role-switcher">
-            <span className="role-label"><ShieldCheck size={14}/> Logged in as:</span>
-            <select value={activeRole} onChange={e => setActiveRole(e.target.value as any)} className="role-select">
-              <option value="Admin">Manager / Admin</option>
-              <option value="Booking Clerk">Booking Clerk</option>
-              <option value="Cashier">Cashier (Accounts)</option>
-              <option value="Driver">Driver / Field Staff</option>
-            </select>
-          </div>
-
           <div className="profile">
-            <div className="avatar">{activeRole.slice(0, 2).toUpperCase()}</div>
+            <div className="avatar">{(currentUser?.name || userRole).slice(0, 2).toUpperCase()}</div>
             <div className="profile-text">
-              <b>{activeRole}</b>
-              <small>Local Branch</small>
+              <b>{currentUser?.name || ROLE_LABELS[userRole] || userRole}</b>
+              <small>{ROLE_LABELS[userRole] || userRole}</small>
             </div>
           </div>
 
@@ -946,7 +1111,7 @@ export default function App() {
             </button>
 
             <div className="user-badge">
-              <span className="user-pill">{activeRole}</span>
+              <span className="user-pill">{ROLE_LABELS[userRole] || userRole}</span>
             </div>
           </div>
         </header>
@@ -1216,7 +1381,7 @@ export default function App() {
                         onClick={() =>
                           setNewCustomerAddresses([
                             ...newCustomerAddresses,
-                            { label: `Branch ${newCustomerAddresses.length + 1}`, address_line: '', city: 'Mumbai', area: '', postal_code: '', is_default: false }
+                            { label: `Branch ${newCustomerAddresses.length + 1}`, address_line: '', state: '', district: '', city: '', area: '', postal_code: '', is_default: false }
                           ])
                         }
                       >
@@ -1252,17 +1417,72 @@ export default function App() {
                             />
                           </label>
                           <label>
-                            Area / Locality *
+                            State *
                             <input
                               required
+                              list={`cust-states-${idx}`}
+                              value={addr.state}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], state: e.target.value, district: '', area: '' };
+                                setNewCustomerAddresses(next);
+                              }}
+                              placeholder="Select or type State (e.g. Bihar)"
+                            />
+                            <datalist id={`cust-states-${idx}`}>
+                              {Array.from(new Set(locations.map(l => l.state))).map(st => (
+                                <option key={st} value={st} />
+                              ))}
+                            </datalist>
+                          </label>
+                          <label>
+                            District *
+                            <input
+                              required
+                              list={`cust-dists-${idx}`}
+                              value={addr.district}
+                              onChange={e => {
+                                const next = [...newCustomerAddresses];
+                                next[idx] = { ...next[idx], district: e.target.value, area: '' };
+                                setNewCustomerAddresses(next);
+                              }}
+                              placeholder={addr.state ? `Select district in ${addr.state}` : 'Select State first or type'}
+                            />
+                            <datalist id={`cust-dists-${idx}`}>
+                              {Array.from(new Set(
+                                locations
+                                  .filter(l => !addr.state || l.state.toLowerCase() === addr.state.toLowerCase())
+                                  .map(l => l.district)
+                              )).map(dt => (
+                                <option key={dt} value={dt} />
+                              ))}
+                            </datalist>
+                          </label>
+                          <label>
+                            Place / Locality *
+                            <input
+                              required
+                              list={`cust-places-${idx}`}
                               value={addr.area}
                               onChange={e => {
                                 const next = [...newCustomerAddresses];
                                 next[idx] = { ...next[idx], area: e.target.value };
                                 setNewCustomerAddresses(next);
                               }}
-                              placeholder="e.g. Vashi / Ghatkopar"
+                              placeholder={addr.district ? `Places in ${addr.district} (or type new)` : 'Select or type place'}
                             />
+                            <datalist id={`cust-places-${idx}`}>
+                              {Array.from(new Set(
+                                locations
+                                  .filter(l =>
+                                    (!addr.state || l.state.toLowerCase() === addr.state.toLowerCase()) &&
+                                    (!addr.district || l.district.toLowerCase() === addr.district.toLowerCase())
+                                  )
+                                  .map(l => l.place)
+                              )).map(pl => (
+                                <option key={pl} value={pl} />
+                              ))}
+                            </datalist>
                           </label>
                           <label className="wide">
                             Full Street / Shop Address *
@@ -1274,19 +1494,7 @@ export default function App() {
                                 next[idx] = { ...next[idx], address_line: e.target.value };
                                 setNewCustomerAddresses(next);
                               }}
-                              placeholder="Shop 12, Station Road, Near Market"
-                            />
-                          </label>
-                          <label>
-                            City *
-                            <input
-                              required
-                              value={addr.city}
-                              onChange={e => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], city: e.target.value };
-                                setNewCustomerAddresses(next);
-                              }}
+                              placeholder="Shop / Building, Street, Landmark"
                             />
                           </label>
                           <label>
@@ -1604,35 +1812,68 @@ export default function App() {
                         />
                       </label>
                       <label>
-                        Delivery Area / Locality *
+                        Delivery State *
                         <input
-                          name="delivery_area"
-                          list="common-delivery-areas"
+                          list="booking-states"
                           required
-                          value={deliveryAreaInput}
-                          onChange={e => setDeliveryAreaInput(e.target.value)}
-                          placeholder="Select or type area (e.g. Vashi)"
+                          value={deliveryStateInput}
+                          onChange={e => {
+                            setDeliveryStateInput(e.target.value);
+                            setDeliveryDistrictInput('');
+                            setDeliveryAreaInput('');
+                          }}
+                          placeholder="Select or type State (e.g. Bihar)"
                         />
-                        <datalist id="common-delivery-areas">
-                          <option value="Vashi" />
-                          <option value="Ghatkopar" />
-                          <option value="Andheri" />
-                          <option value="Mulund" />
-                          <option value="Thane" />
-                          <option value="Bhiwandi" />
-                          <option value="Nerul" />
-                          <option value="Dadra" />
-                          <option value="Vasai" />
+                        <datalist id="booking-states">
+                          {Array.from(new Set(locations.map(l => l.state))).map(st => (
+                            <option key={st} value={st} />
+                          ))}
                         </datalist>
                       </label>
                       <label>
-                        City *
+                        Delivery District *
                         <input
-                          name="destination_city"
+                          list="booking-districts"
                           required
-                          value={destinationCityInput}
-                          onChange={e => setDestinationCityInput(e.target.value)}
+                          value={deliveryDistrictInput}
+                          onChange={e => {
+                            setDeliveryDistrictInput(e.target.value);
+                            setDeliveryAreaInput('');
+                          }}
+                          placeholder={deliveryStateInput ? `Districts in ${deliveryStateInput}` : 'Select State first or type'}
                         />
+                        <datalist id="booking-districts">
+                          {Array.from(new Set(
+                            locations
+                              .filter(l => !deliveryStateInput || l.state.toLowerCase() === deliveryStateInput.toLowerCase())
+                              .map(l => l.district)
+                          )).map(dt => (
+                            <option key={dt} value={dt} />
+                          ))}
+                        </datalist>
+                      </label>
+                      <label className="wide">
+                        Delivery Place / Locality *
+                        <input
+                          name="delivery_area"
+                          list="booking-places"
+                          required
+                          value={deliveryAreaInput}
+                          onChange={e => setDeliveryAreaInput(e.target.value)}
+                          placeholder={deliveryDistrictInput ? `Places in ${deliveryDistrictInput} (or type new to auto-save)` : 'Select or type place'}
+                        />
+                        <datalist id="booking-places">
+                          {Array.from(new Set(
+                            locations
+                              .filter(l =>
+                                (!deliveryStateInput || l.state.toLowerCase() === deliveryStateInput.toLowerCase()) &&
+                                (!deliveryDistrictInput || l.district.toLowerCase() === deliveryDistrictInput.toLowerCase())
+                              )
+                              .map(l => l.place)
+                          )).map(pl => (
+                            <option key={pl} value={pl} />
+                          ))}
+                        </datalist>
                       </label>
                     </div>
                   </div>
@@ -2356,22 +2597,26 @@ export default function App() {
                                 {money(it.outstanding)}
                               </td>
                               <td>
-                                <button
-                                  className={it.physical_returned ? 'secondary' : 'primary-sm'}
-                                  onClick={() => setPodModalBill({
-                                    id: it.bill_id,
-                                    bill_id: it.bill_id,
-                                    bill_number: it.bill_number,
-                                    receiver: it.receiver,
-                                    outstanding: it.outstanding,
-                                    payment_terms: it.payment_terms,
-                                    delivery_status: it.delivery_status,
-                                    driver_name: it.driver_name,
-                                    runsheet_number: it.runsheet_number
-                                  })}
-                                >
-                                  <ClipboardCheck size={14}/> {it.physical_returned ? 'Update' : 'Reconcile Return'}
-                                </button>
+                                {canReconcileReturns ? (
+                                  <button
+                                    className={it.physical_returned ? 'secondary' : 'primary-sm'}
+                                    onClick={() => setPodModalBill({
+                                      id: it.bill_id,
+                                      bill_id: it.bill_id,
+                                      bill_number: it.bill_number,
+                                      receiver: it.receiver,
+                                      outstanding: it.outstanding,
+                                      payment_terms: it.payment_terms,
+                                      delivery_status: it.delivery_status,
+                                      driver_name: it.driver_name,
+                                      runsheet_number: it.runsheet_number
+                                    })}
+                                  >
+                                    <ClipboardCheck size={14}/> {it.physical_returned ? 'Update' : 'Reconcile Return'}
+                                  </button>
+                                ) : (
+                                  <span className="text-muted">View Only</span>
+                                )}
                               </td>
                             </tr>
                           ))
@@ -2466,10 +2711,12 @@ export default function App() {
                             <td>
                               {p.cash_verified ? (
                                 <span className="pill paid"><Check size={12}/> Verified by {p.verified_by || 'Cashier'}</span>
-                              ) : (
+                              ) : canCollectCash ? (
                                 <button className="verify-cash-btn" onClick={() => handleVerifyCash(p.id)}>
                                   <ShieldCheck size={13}/> Count & Accept Cash
                                 </button>
+                              ) : (
+                                <span className="pill partial">Awaiting Cashier</span>
                               )}
                             </td>
                             <td>
@@ -2798,6 +3045,83 @@ export default function App() {
             </div>
           )}
 
+          {/* Module 11: Staff Accounts & Role Permissions (Admin Only) */}
+          {page === 'Staff Accounts' && userRole === 'admin' && (
+            <div className="page-enter two-column-layout">
+              <section className="panel form-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Create Staff Account</h2>
+                    <p>Assign each team member an exact role so they only access and edit their own desk.</p>
+                  </div>
+                </div>
+                <form className="formgrid" onSubmit={handleCreateStaffUser}>
+                  <label className="wide">
+                    Full Name *
+                    <input name="name" required placeholder="e.g. Anil Kumar" />
+                  </label>
+                  <label>
+                    Staff Email *
+                    <input name="email" type="email" required placeholder="anil@cargoflow.com" />
+                  </label>
+                  <label>
+                    Password *
+                    <input name="password" type="password" required minLength={4} placeholder="Set password" />
+                  </label>
+                  <label>
+                    Role / Account Type *
+                    <select name="role" defaultValue="booking_clerk">
+                      <option value="booking_clerk">Booking Clerk (Customers, Bookings, Warehouse, Dispatch)</option>
+                      <option value="cashier">Cashier (Baaqi Collections, Drawer Verification, Reports)</option>
+                      <option value="driver">Driver (View Assigned Dispatches & Return Status)</option>
+                      <option value="admin">Admin / Owner (Full Access + Staff Management)</option>
+                    </select>
+                  </label>
+                  <label>
+                    Mobile Number (Optional)
+                    <input name="phone" placeholder="Optional" />
+                  </label>
+                  <div className="form-actions wide">
+                    <button type="submit" className="primary"><Plus size={15}/> Create Staff Account</button>
+                  </div>
+                </form>
+              </section>
+
+              <section className="panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Registered Staff Accounts ({staffUsers.length})</h2>
+                    <p>Activate or disable staff logins anytime.</p>
+                  </div>
+                </div>
+                <div className="tablewrap">
+                  <table>
+                    <thead>
+                      <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                      {staffUsers.map(u => (
+                        <tr key={u.id}>
+                          <td><b>{u.name}</b></td>
+                          <td>{u.email}</td>
+                          <td><span className="type-badge">{ROLE_LABELS[u.role] || u.role}</span></td>
+                          <td><span className={`pill ${u.active ? 'paid' : 'unpaid'}`}>{u.active ? 'Active' : 'Disabled'}</span></td>
+                          <td>
+                            {u.email !== currentUser?.email && (
+                              <button className="secondary" onClick={() => handleToggleStaffUser(u.id)}>
+                                {u.active ? 'Disable' : 'Enable'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
+
           {/* Footer */}
           <footer>
             CargoFlow Transport Operations System <span>·</span> v1.1.0 <span>·</span> High Density Workspace
@@ -3083,12 +3407,22 @@ export default function App() {
               <div className="modal-body formgrid tight-grid">
                 <label>
                   Vehicle *
-                  <select name="vehicle_number">
-                    {(vehicles.length > 0 ? vehicles : [
-                      { vehicle_number: 'MH-04-GP-8841', vehicle_type: 'Tata 407 3.5T' },
-                      { vehicle_number: 'MH-04-KF-1029', vehicle_type: 'Eicher 17ft' },
-                      { vehicle_number: 'MH-04-BB-5620', vehicle_type: 'Bolero Maxi Truck' }
-                    ]).map((v: any) => (
+                  <select
+                    name="vehicle_number"
+                    value={selectedRunsheetVehicle}
+                    onChange={e => {
+                      const vno = e.target.value;
+                      setSelectedRunsheetVehicle(vno);
+                      const found = vehicles.find(v => v.vehicle_number === vno);
+                      if (found) {
+                        setRunsheetDriverName(found.driver_name);
+                        setRunsheetDriverMobile(found.driver_mobile);
+                      }
+                    }}
+                    required
+                  >
+                    <option value="">-- Select Registered Vehicle --</option>
+                    {vehicles.map((v: any) => (
                       <option key={v.vehicle_number} value={v.vehicle_number}>
                         {v.vehicle_number} ({v.vehicle_type})
                       </option>
@@ -3098,12 +3432,24 @@ export default function App() {
 
                 <label>
                   Driver Name *
-                  <input name="driver_name" required defaultValue={vehicles[0]?.driver_name || 'Ramesh Yadav'} />
+                  <input
+                    name="driver_name"
+                    required
+                    value={runsheetDriverName}
+                    onChange={e => setRunsheetDriverName(e.target.value)}
+                    placeholder="Enter driver name"
+                  />
                 </label>
 
                 <label>
                   Driver Mobile *
-                  <input name="driver_mobile" required defaultValue={vehicles[0]?.driver_mobile || '9822114455'} />
+                  <input
+                    name="driver_mobile"
+                    required
+                    value={runsheetDriverMobile}
+                    onChange={e => setRunsheetDriverMobile(e.target.value)}
+                    placeholder="Enter driver mobile"
+                  />
                 </label>
 
                 <label>

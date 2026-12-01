@@ -295,3 +295,63 @@ def test_dispatch_returns_summary_and_operational_metrics(client):
     s = rs.json()
     for key in ["active_dispatches", "ready_for_dispatch_bills", "bills_awaiting_reconciliation", "pending_cash_count"]:
         assert key in s
+
+def test_omitted_other_charges_not_inflated_and_adds_up(client):
+    customers = client.get("/api/customers").json()
+    cus_id = customers[0]["id"]
+    payload = {
+        "booking_party_id": cus_id,
+        "sender_name": "Exact Charge Sender",
+        "receiver_name": "Patna Mart",
+        "delivery_address": "Kankarbagh Main Rd",
+        "destination_city": "Patna, Bihar",
+        "delivery_area": "Kankarbagh",
+        "items": [{"goods_name": "Hardware", "package_type": "Box", "quantity": 4, "item_rate": 250.0, "total_amount": 1000.0}],
+        "basic_freight": 1000.0,
+        "loading_charges": 0.0,
+        "delivery_charges": 0.0,
+        "freight": 1000.0,
+        "payment_terms": "To Pay",
+        "payer_name": "Patna Mart"
+    }
+    r = client.post("/api/bookings", json=payload)
+    assert r.status_code == 200
+    bill_no = r.json()["bill_number"]
+    assert r.json()["total_amount"] == 1000.0
+    detail = client.get(f"/api/bills/{bill_no}").json()
+    assert detail["booking"]["loading_charges"] == 0.0
+    assert detail["booking"]["delivery_charges"] == 0.0
+    assert detail["total_freight"] == 1000.0
+
+def test_cascading_locations_and_auto_save(client):
+    r_bihar = client.get("/api/locations?state=Bihar")
+    assert r_bihar.status_code == 200
+    locs = r_bihar.json()
+    assert any(l["district"] == "Patna" for l in locs)
+
+    ts = int(time.time() * 1000) % 100000
+    r_new = client.post("/api/locations", json={"state": "Bihar", "district": "Patna", "place": f"Bihta Hub {ts}"})
+    assert r_new.status_code == 200
+    assert r_new.json()["state"] == "Bihar"
+
+def test_role_based_access_control(client):
+    driver_login = client.post("/api/auth/login", json={"email": "driver@cargoflow.com", "password": "driver123"})
+    assert driver_login.status_code == 200
+    d_tok = driver_login.json()["access_token"]
+    d_headers = {"Authorization": f"Bearer {d_tok}"}
+
+    # Driver cannot create customer
+    r_cust = client.post("/api/customers", json={"name": "Blocked", "addresses": []}, headers=d_headers)
+    assert r_cust.status_code == 403
+
+    # Booking clerk cannot verify cashier drawer or list staff
+    clerk_login = client.post("/api/auth/login", json={"email": "booking@cargoflow.com", "password": "clerk123"})
+    assert clerk_login.status_code == 200
+    c_headers = {"Authorization": f"Bearer {clerk_login.json()['access_token']}"}
+    r_users = client.get("/api/auth/users", headers=c_headers)
+    assert r_users.status_code == 403
+
+    # Admin can list staff
+    admin_login = client.post("/api/auth/login", json={"email": "admin@cargoflow.com", "password": "admin123"})
+    a_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+    assert client.get("/api/auth/users", headers=a_headers).status_code == 200

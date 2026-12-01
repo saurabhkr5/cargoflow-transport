@@ -5,11 +5,16 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
 from app.database import get_db
 from app import models, schemas
+from app.core.security import require_roles
 
 router = APIRouter(prefix="/api/customers", tags=["Customers"])
 
 @router.post("", response_model=schemas.CustomerOut)
-def create_customer(payload: schemas.CustomerCreate, db: Session = Depends(get_db)):
+def create_customer(
+    payload: schemas.CustomerCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin", "booking_clerk")),
+):
     clean_mobile = payload.mobile.strip() if payload.mobile and payload.mobile.strip() else None
     clean_email = str(payload.email).strip() if payload.email else None
 

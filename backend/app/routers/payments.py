@@ -5,11 +5,17 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
 from app.services.pdf_generator import create_payment_receipt_pdf
+from app.core.security import require_roles
 
 router = APIRouter(prefix="/api/payments", tags=["Payments & Collections"])
 
 @router.post("/bills/{bill_number}")
-def add_payment(bill_number: str, payload: schemas.PaymentCreate, db: Session = Depends(get_db)):
+def add_payment(
+    bill_number: str,
+    payload: schemas.PaymentCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin", "cashier", "booking_clerk")),
+):
     bill = db.query(models.Bill).options(joinedload(models.Bill.payments)).filter(models.Bill.bill_number == bill_number).first()
     if not bill:
         raise HTTPException(404, "Bill not found")
@@ -100,7 +106,12 @@ def get_collections_summary(db: Session = Depends(get_db)):
     }
 
 @router.post("/{payment_id}/verify-cash")
-def verify_cash_settlement(payment_id: int, payload: schemas.PaymentVerifyIn, db: Session = Depends(get_db)):
+def verify_cash_settlement(
+    payment_id: int,
+    payload: schemas.PaymentVerifyIn,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin", "cashier")),
+):
     payment = db.get(models.Payment, payment_id)
     if not payment:
         raise HTTPException(404, "Payment record not found")

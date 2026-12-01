@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
 from app.services.pdf_generator import create_runsheet_pdf
+from app.core.security import require_roles
 
 router = APIRouter(prefix="/api/dispatch", tags=["Dispatch & Runsheets"])
 
@@ -72,7 +73,11 @@ def list_runsheets(db: Session = Depends(get_db)):
     return result
 
 @router.post("/runsheets")
-def create_dispatch_runsheet(payload: schemas.RunsheetCreate, db: Session = Depends(get_db)):
+def create_dispatch_runsheet(
+    payload: schemas.RunsheetCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin", "booking_clerk")),
+):
     if not payload.bill_ids:
         raise HTTPException(400, "Please select at least one bill to dispatch")
         

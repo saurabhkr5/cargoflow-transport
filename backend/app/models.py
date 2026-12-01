@@ -194,3 +194,14 @@ class AuditLog(Base):
     user_name: Mapped[str] = mapped_column(String(120))
     details: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+class LocationMaster(Base):
+    __tablename__ = "locations_master"
+    __table_args__ = (
+        UniqueConstraint("state", "district", "place", name="uq_location_state_dist_place"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    state: Mapped[str] = mapped_column(String(80), index=True)
+    district: Mapped[str] = mapped_column(String(100), index=True)
+    place: Mapped[str] = mapped_column(String(120), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

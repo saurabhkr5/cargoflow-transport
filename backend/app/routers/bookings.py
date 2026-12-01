@@ -4,11 +4,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app import models, schemas
+from app.core.security import require_roles
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
 
 @router.post("")
-def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)):
+def create_booking(
+    payload: schemas.BookingCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles("admin", "booking_clerk")),
+):
     customer = db.get(models.Customer, payload.booking_party_id)
     if not customer:
         raise HTTPException(404, "Booking party / customer not found")
@@ -59,10 +64,25 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
         total_qty = payload.quantity or 1
         total_wt = payload.weight_kg or Decimal("0.00")
 
-    # Financial charges breakdown
-    basic = payload.basic_freight if payload.basic_freight > 0 else payload.freight * Decimal("0.85")
-    loading = payload.loading_charges if payload.loading_charges > 0 else payload.freight * Decimal("0.10")
-    delivery = payload.delivery_charges if payload.delivery_charges > 0 else payload.freight * Decimal("0.05")
+    # Financial charges breakdown: respect exact 0.00 when other charges are omitted
+    if payload.basic_freight > 0 or payload.items:
+        items_sum = sum(
+            (
+                it.total_amount if it.total_amount > 0 else (it.item_rate * it.quantity)
+                for it in payload.items
+            ),
+            Decimal("0.00"),
+        )
+        basic = payload.basic_freight if payload.basic_freight > 0 else items_sum
+        loading = payload.loading_charges or Decimal("0.00")
+        delivery = payload.delivery_charges or Decimal("0.00")
+        computed_total = basic + loading + delivery
+        total_freight = computed_total if computed_total > 0 else payload.freight
+    else:
+        basic = payload.freight * Decimal("0.85")
+        loading = payload.freight * Decimal("0.10")
+        delivery = payload.freight * Decimal("0.05")
+        total_freight = payload.freight
     
     booking = models.Booking(
         booking_number=booking_no,
@@ -81,7 +101,7 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
         basic_freight=basic,
         loading_charges=loading,
         delivery_charges=delivery,
-        freight=payload.freight,
+        freight=total_freight,
         payment_terms=payload.payment_terms,
         payer_name=payload.payer_name.strip(),
         status="In Warehouse"
@@ -94,7 +114,7 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
     bill = models.Bill(
         bill_number=bill_no,
         booking_id=booking.id,
-        total_freight=payload.freight,
+        total_freight=total_freight,
         paid_amount=Decimal("0.00"),
         payment_status="Unpaid" if payload.payment_terms == "To Pay" else "Fully Paid",
         delivery_status="In Warehouse",
@@ -107,23 +127,23 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
     if payload.payment_terms == "Paid":
         pm = models.Payment(
             bill_id=bill.id,
-            amount=payload.freight,
+            amount=total_freight,
             payment_method="Cash",
-            collected_by="Booking Counter",
+            collected_by=current_user.name if current_user else "Booking Counter",
             notes="Collected at origin booking counter",
             cash_submitted=True,
             cash_verified=True,
             verified_by="Origin Counter"
         )
         db.add(pm)
-        bill.paid_amount = payload.freight
+        bill.paid_amount = total_freight
     
     audit = models.AuditLog(
         entity_type="Booking",
         entity_id=booking_no,
         action="CREATED",
-        user_name="Booking Clerk",
-        details=f"Consignment booked: {summary_desc}. Bill: {bill_no}, Freight: ₹{payload.freight}, Terms: {payload.payment_terms}, Consignee: {payload.receiver_name}"
+        user_name=current_user.name if current_user else "Booking Clerk",
+        details=f"Consignment booked: {summary_desc}. Bill: {bill_no}, Freight: ₹{total_freight}, Terms: {payload.payment_terms}, Consignee: {payload.receiver_name}"
     )
     db.add(audit)
     
@@ -134,7 +154,7 @@ def create_booking(payload: schemas.BookingCreate, db: Session = Depends(get_db)
         "bill_id": bill.id,
         "bill_number": bill_no,
         "total_packages": total_qty,
-        "total_amount": float(payload.freight),
+        "total_amount": float(total_freight),
         "message": "Booking and bill created successfully"
     }
 
