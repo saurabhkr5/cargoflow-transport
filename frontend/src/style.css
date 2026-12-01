@@ -3512,7 +3512,96 @@ table td {
   }
 }
 
-/* Webpage Suggestion Dropdown (replaces native browser datalist/autofill) */
+/* Fit-to-Screen Layout & Orientation Improvements + Unclipped Suggestions */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 18px;
+}
+
+.topbar {
+  height: 50px;
+}
+
+.panel {
+  padding: 14px 16px;
+}
+
+.booking-split-container {
+  gap: 14px;
+  align-items: start;
+}
+
+.booking-box {
+  padding: 12px 14px;
+  overflow: visible;
+  position: relative;
+}
+
+.booking-left-col .booking-box:first-child {
+  z-index: 30;
+}
+
+.goods-items-scrollable {
+  max-height: 165px;
+  overflow-y: auto;
+}
+
+.suggestions {
+  z-index: 999 !important;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.portal-suggestions {
+  box-shadow: 0 14px 32px rgba(6, 24, 38, 0.22);
+  border: 1px solid #94a3b8;
+}
+
+.form-section-card {
+  padding: 11px 14px;
+}
+
+.compact-mode .content {
+  padding: 10px 14px;
+}
+
+.compact-mode .panel {
+  padding: 11px 14px;
+}
+
+.compact-mode .welcome {
+  margin-bottom: 10px;
+}
+
+.compact-mode .stats {
+  gap: 10px;
+}
+
+.compact-mode .stat {
+  padding: 11px 13px;
+}
+
+.compact-mode .ops-tile {
+  padding: 10px 11px;
+}
+
+.compact-mode .formgrid {
+  gap: 8px 12px;
+}
+
+.compact-mode .formgrid input,
+.compact-mode .formgrid select {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.compact-mode .tight-grid input,
+.compact-mode .tight-grid select {
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
 .suggest-wrap {
   position: relative;
   width: 100%;

@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   LayoutDashboard, Users, PackagePlus, ReceiptText, Warehouse, Truck,
   ClipboardCheck, Wallet, IndianRupee, BarChart3, Settings, Search,
@@ -301,11 +302,11 @@ export default function App() {
   // User Screen Adjustable Controls
   const [zoomScale, setZoomScale] = useState<number>(() => {
     const saved = localStorage.getItem('cf_zoom');
-    return saved ? Number(saved) : 95;
+    return saved ? Number(saved) : 100;
   });
   const [isCompact, setIsCompact] = useState<boolean>(() => {
     const saved = localStorage.getItem('cf_compact');
-    return saved !== null ? saved === 'true' : false;
+    return saved !== null ? saved === 'true' : true;
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
 
@@ -1029,6 +1030,15 @@ export default function App() {
   const canCollectCash = userRole === 'admin' || userRole === 'cashier';
   const canReconcileReturns = userRole === 'admin' || userRole === 'booking_clerk' || userRole === 'cashier';
 
+  const navigateTo = (targetPage: string) => {
+    if (!allowedPages.includes(targetPage)) {
+      showNotice(`Your role (${ROLE_LABELS[userRole] || userRole}) does not have access to ${targetPage}.`, 'info');
+      return;
+    }
+    setPage(targetPage);
+    setQuery('');
+  };
+
   const handleLoginSuccess = (token: string, user: any) => {
     localStorage.setItem('cf_token', token);
     if (user) {
@@ -1223,37 +1233,37 @@ export default function App() {
                   </div>
                 </div>
                 <div className="ops-summary-grid">
-                  <button className="ops-tile" onClick={() => setPage('Warehouse')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Warehouse')}>
                     <span className="ops-label">Goods Pending Sorting</span>
                     <strong className="text-blue">{summary?.in_warehouse_bills ?? 0}</strong>
                     <small>In godown awaiting sorting</small>
                   </button>
-                  <button className="ops-tile" onClick={() => setPage('Warehouse')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Warehouse')}>
                     <span className="ops-label">Ready for Dispatch</span>
                     <strong className="text-blue">{summary?.ready_for_dispatch_bills ?? summary?.in_warehouse_bills ?? 0}</strong>
                     <small>Staged for vehicle loading</small>
                   </button>
-                  <button className="ops-tile" onClick={() => setPage('Dispatch')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Dispatch')}>
                     <span className="ops-label">Active Dispatches</span>
                     <strong className="text-purple">{summary?.active_dispatches ?? runsheets.filter(r => r.status === 'Dispatched').length}</strong>
                     <small>Vehicles currently on road</small>
                   </button>
-                  <button className="ops-tile" onClick={() => setPage('Bill Returns')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Bill Returns')}>
                     <span className="ops-label">Physical Bills Awaiting Return</span>
                     <strong className="text-orange">{summary?.unreturned_bills ?? 0}</strong>
                     <small>Out with drivers</small>
                   </button>
-                  <button className="ops-tile" onClick={() => setPage('Bill Returns')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Bill Returns')}>
                     <span className="ops-label">Bills Awaiting Reconciliation</span>
                     <strong className="text-orange">{summary?.bills_awaiting_reconciliation ?? summary?.unreturned_bills ?? 0}</strong>
                     <small>Pending office check-in</small>
                   </button>
-                  <button className="ops-tile" onClick={() => setPage('Outstanding')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Outstanding')}>
                     <span className="ops-label">Outstanding Collections</span>
                     <strong className="text-orange">{money(summary?.outstanding ?? 0)}</strong>
                     <small>{(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} unpaid/partial bills</small>
                   </button>
-                  <button className="ops-tile" onClick={() => setPage('Collections')}>
+                  <button className="ops-tile" onClick={() => navigateTo('Collections')}>
                     <span className="ops-label">Cash Awaiting Verification</span>
                     <strong className="text-green">{money(summary?.pending_cash_verification ?? 0)}</strong>
                     <small>{summary?.pending_cash_count ?? 0} driver deposits</small>
@@ -1303,23 +1313,27 @@ export default function App() {
                     </div>
                   </div>
                   <div className="quick-actions-list">
-                    <button onClick={() => setPage('New Booking')}>
-                      <div className="q-icon purple"><PackagePlus size={16}/></div>
-                      <div className="q-text">
-                        <b>Create New Bill (Booking)</b>
-                        <small>Multiple goods, auto-calculating total</small>
-                      </div>
-                      <ArrowUpRight size={14}/>
-                    </button>
-                    <button onClick={() => setPage('Warehouse')}>
-                      <div className="q-icon blue"><Warehouse size={16}/></div>
-                      <div className="q-text">
-                        <b>Godown / Loading Staging</b>
-                        <small>Area sorting & loading lists</small>
-                      </div>
-                      <ArrowUpRight size={14}/>
-                    </button>
-                    <button onClick={() => setPage('Bill Returns')}>
+                    {canEditBookings && (
+                      <button onClick={() => navigateTo('New Booking')}>
+                        <div className="q-icon purple"><PackagePlus size={16}/></div>
+                        <div className="q-text">
+                          <b>Create New Bill (Booking)</b>
+                          <small>Multiple goods, auto-calculating total</small>
+                        </div>
+                        <ArrowUpRight size={14}/>
+                      </button>
+                    )}
+                    {canEditBookings && (
+                      <button onClick={() => navigateTo('Warehouse')}>
+                        <div className="q-icon blue"><Warehouse size={16}/></div>
+                        <div className="q-text">
+                          <b>Godown / Loading Staging</b>
+                          <small>Area sorting & loading lists</small>
+                        </div>
+                        <ArrowUpRight size={14}/>
+                      </button>
+                    )}
+                    <button onClick={() => navigateTo('Bill Returns')}>
                       <div className="q-icon orange"><ClipboardCheck size={16}/></div>
                       <div className="q-text">
                         <b>Bill Returns & Reconciliation</b>
@@ -1327,14 +1341,16 @@ export default function App() {
                       </div>
                       <ArrowUpRight size={14}/>
                     </button>
-                    <button onClick={() => setPage('Collections')}>
-                      <div className="q-icon green"><IndianRupee size={16}/></div>
-                      <div className="q-text">
-                        <b>Cashier Deposit Desk</b>
-                        <small>Verify driver cash & print receipts</small>
-                      </div>
-                      <ArrowUpRight size={14}/>
-                    </button>
+                    {canCollectCash && (
+                      <button onClick={() => navigateTo('Collections')}>
+                        <div className="q-icon green"><IndianRupee size={16}/></div>
+                        <div className="q-text">
+                          <b>Cashier Deposit Desk</b>
+                          <small>Verify driver cash & print receipts</small>
+                        </div>
+                        <ArrowUpRight size={14}/>
+                      </button>
+                    )}
                   </div>
                 </section>
               </div>
@@ -2186,9 +2202,11 @@ export default function App() {
                   <h2>All Transport Bills ({filteredBills.length} of {bills.length})</h2>
                   <p>Search by bill number, customer, receiver, mobile number, area, or date range.</p>
                 </div>
-                <button className="primary-sm" onClick={() => setPage('New Booking')}>
-                  <Plus size={14}/> New Booking
-                </button>
+                {canEditBookings && (
+                  <button className="primary-sm" onClick={() => navigateTo('New Booking')}>
+                    <Plus size={14}/> New Booking
+                  </button>
+                )}
               </div>
 
               {/* Filters & Search Toolbar */}
@@ -2421,9 +2439,11 @@ export default function App() {
                   <h2>Vehicle Delivery Trips & Challans</h2>
                   <p>View exact bills handed to each driver and print official Dispatch Challan PDFs.</p>
                 </div>
-                <button className="primary-sm" onClick={() => setPage('Warehouse')}>
-                  <Truck size={14}/> Create Trip from Godown
-                </button>
+                {canEditBookings && (
+                  <button className="primary-sm" onClick={() => navigateTo('Warehouse')}>
+                    <Truck size={14}/> Create Trip from Godown
+                  </button>
+                )}
               </div>
 
               <div className="tablewrap scrollable-table-wrap">
@@ -3735,7 +3755,7 @@ function BillTable({
   );
 }
 
-// Reusable Webpage Suggestion Dropdown (replaces native browser datalist/autofill)
+// Reusable Webpage Suggestion Dropdown (Portal-rendered so it is NEVER clipped or hidden)
 function SuggestInput({
   value,
   onChange,
@@ -3756,30 +3776,69 @@ function SuggestInput({
   name?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 220 });
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const filtered = useMemo(() => {
     const q = (value || '').trim().toLowerCase();
     if (!q) return options.slice(0, 14);
     return options.filter(o => o.value.toLowerCase().includes(q)).slice(0, 14);
   }, [value, options]);
 
+  const updatePos = () => {
+    if (!inputRef.current) return;
+    const rect = inputRef.current.getBoundingClientRect();
+    setCoords({
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: Math.max(rect.width, 190)
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePos();
+    const onScrollOrResize = () => updatePos();
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    return () => {
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [open]);
+
   return (
     <div className="suggest-wrap">
       <input
+        ref={inputRef}
         name={name}
         autoComplete="off"
         required={required}
         value={value}
         className={className}
         placeholder={placeholder}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 160)}
+        onFocus={() => {
+          updatePos();
+          setOpen(true);
+        }}
+        onBlur={() => setTimeout(() => setOpen(false), 180)}
         onChange={e => {
           onChange(e.target.value);
+          updatePos();
           setOpen(true);
         }}
       />
-      {open && filtered.length > 0 && (
-        <div className="suggestions web-suggestions">
+      {open && filtered.length > 0 && createPortal(
+        <div
+          className="suggestions web-suggestions portal-suggestions"
+          style={{
+            position: 'fixed',
+            top: `${coords.top}px`,
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+            zIndex: 9999
+          }}
+        >
           {filtered.map((opt, idx) => (
             <button
               type="button"
@@ -3795,7 +3854,8 @@ function SuggestInput({
               {opt.meta && <small>{opt.meta}</small>}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
