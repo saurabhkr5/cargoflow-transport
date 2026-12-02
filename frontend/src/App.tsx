@@ -7,7 +7,7 @@ import {
   Plus, Eye, ShieldCheck, RefreshCw, X, AlertTriangle, FileText,
   UserCheck, MapPin, Calendar, Clock, Check, Trash2, TrendingUp,
   PieChart as PieIcon, Lightbulb, ChevronRight, ZoomIn, ZoomOut,
-  SlidersHorizontal, ChevronLeft, LogOut, Globe
+  SlidersHorizontal, ChevronLeft, LogOut, Globe, Menu
 } from 'lucide-react';
 import LandingPage from './LandingPage';
 
@@ -315,6 +315,7 @@ export default function App() {
     return saved !== null ? saved === 'true' : true;
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
 
   // Modals & Detail States
   const [selectedBill, setSelectedBill] = useState<Bill | null>(null);
@@ -1078,9 +1079,14 @@ export default function App() {
   }
 
   return (
-    <div className={`shell ${isCompact ? 'compact-mode' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className={`shell ${isCompact ? 'compact-mode' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileNavOpen ? 'mobile-nav-open' : ''}`}>
+      {/* Mobile Drawer Backdrop */}
+      {mobileNavOpen && (
+        <div className="sidebar-backdrop" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />
+      )}
+
       {/* Sidebar */}
-      <aside className="sidebar">
+      <aside className="sidebar" aria-label="Primary Navigation">
         <div className="brand">
           <img
             src="/cargoflow-logo-sidebar.png"
@@ -1088,43 +1094,69 @@ export default function App() {
             className={sidebarCollapsed ? 'brand-logo-mini' : 'brand-logo-img'}
           />
           <button
+            type="button"
             className="sidebar-toggle-btn"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar to Fit More'}
+            title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={15} />
+          </button>
+          <button
+            type="button"
+            className="sidebar-mobile-close"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Close Navigation"
+          >
+            <X size={16} />
           </button>
         </div>
-        
-        <div className="workspace">OPERATIONS</div>
-        
-        <nav>
-          {navItems
-            .filter(([label]) => allowedPages.includes(label))
-            .map(([label, Icon]) => {
-              let badge = null;
-              if (label === 'Outstanding' && summary?.unpaid_bills) badge = summary.unpaid_bills;
-              if (label === 'Warehouse' && summary?.in_warehouse_bills) badge = summary.in_warehouse_bills;
-              if (label === 'Bill Returns' && summary?.unreturned_bills) badge = summary.unreturned_bills;
 
-              const displayLabel =
-                label === 'Outstanding' ? 'Pending Balance' :
-                label === 'Bill Returns' ? 'Bill Returns & Reconciliation' :
-                label === 'Collections' ? 'Cashier Desk' : label;
+        <nav className="sidebar-nav">
+          {[
+            { group: 'OPERATIONS', items: ['Overview', 'Customers', 'New Booking', 'Bill Register'] },
+            { group: 'LOGISTICS', items: ['Warehouse', 'Dispatch', 'Bill Returns'] },
+            { group: 'FINANCE & ADMIN', items: ['Outstanding', 'Collections', 'Reports', 'Staff Accounts'] }
+          ].map(section => {
+            const visibleItems = navItems.filter(
+              ([label]) => section.items.includes(label) && allowedPages.includes(label)
+            );
+            if (visibleItems.length === 0) return null;
+            return (
+              <div className="nav-group" key={section.group}>
+                <div className="workspace">{section.group}</div>
+                {visibleItems.map(([label, Icon]) => {
+                  let badge = null;
+                  if (label === 'Outstanding' && summary?.unpaid_bills) badge = summary.unpaid_bills;
+                  if (label === 'Warehouse' && summary?.in_warehouse_bills) badge = summary.in_warehouse_bills;
+                  if (label === 'Bill Returns' && summary?.unreturned_bills) badge = summary.unreturned_bills;
 
-              return (
-                <button
-                  key={label}
-                  className={`navitem ${page === label ? 'active' : ''}`}
-                  onClick={() => { setPage(label); setQuery(''); }}
-                  title={displayLabel}
-                >
-                  <Icon size={18} />
-                  <span className="navitem-text">{displayLabel}</span>
-                  {badge ? <i>{badge}</i> : null}
-                </button>
-              );
-            })}
+                  const displayLabel =
+                    label === 'Outstanding' ? 'Pending Balance' :
+                    label === 'Bill Returns' ? 'Bill Returns & Reconciliation' :
+                    label === 'Collections' ? 'Cashier Desk' : label;
+
+                  return (
+                    <button
+                      type="button"
+                      key={label}
+                      className={`navitem ${page === label ? 'active' : ''}`}
+                      onClick={() => {
+                        setPage(label);
+                        setQuery('');
+                        setMobileNavOpen(false);
+                      }}
+                      title={displayLabel}
+                    >
+                      <Icon size={17} className="navitem-icon" />
+                      <span className="navitem-text">{displayLabel}</span>
+                      {badge ? <i>{badge}</i> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="sidebar-bottom">
@@ -1149,12 +1181,22 @@ export default function App() {
 
       {/* Main Container */}
       <main className="main">
-        {/* Topbar with Screen Zoom & Adjustable View Controls */}
+        {/* Topbar with Mobile Drawer Trigger, Breadcrumb & Workspace Controls */}
         <header className="topbar">
-          <div className="breadcrumb">
-            <span className="crumb">Office Workspace</span>
-            <span className="slash">/</span>
-            <b>{page === 'Bill Returns' ? 'Bill Returns & Reconciliation' : page}</b>
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open Navigation Menu"
+            >
+              <Menu size={18} />
+            </button>
+            <div className="breadcrumb">
+              <span className="crumb">Office Workspace</span>
+              <span className="slash">/</span>
+              <b>{page === 'Bill Returns' ? 'Bill Returns & Reconciliation' : page}</b>
+            </div>
           </div>
 
           <div className="topright">
