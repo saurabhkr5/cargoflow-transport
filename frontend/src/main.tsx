@@ -10,6 +10,7 @@ import './styles/customers.css';
 import './styles/booking.css';
 import './styles/bill-register.css';
 import './styles/reports.css';
+import './styles/landing.css';
 import './styles/theme-bridge.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

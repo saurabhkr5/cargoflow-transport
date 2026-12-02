@@ -1,0 +1,966 @@
+/* ==========================================================================
+   CargoFlow — Premium B2B SaaS Landing Page
+   Dual-Theme (Obsidian Graphite Dark + Porcelain Slate Light) via --cf-* tokens.
+   Strictly scoped to `.cf-lp-root`.
+   ========================================================================== */
+
+.cf-lp-root {
+  min-height: 100vh;
+  background: var(--cf-bg-main);
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  overflow-x: hidden;
+}
+
+.cf-lp-container {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+/* 1. Sticky Navigation Header
+   ========================================================================== */
+.cf-lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  background: var(--cf-bg-main);
+  border-bottom: 1px solid transparent;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast), box-shadow var(--cf-transition-fast);
+}
+
+.cf-lp-nav.is-scrolled {
+  background: var(--cf-bg-header);
+  border-bottom-color: var(--cf-border-default);
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.cf-lp-nav-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.cf-lp-brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.cf-lp-brand-img {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.cf-lp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.cf-lp-nav-links a {
+  color: var(--cf-text-secondary);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: color var(--cf-transition-fast);
+}
+
+.cf-lp-nav-links a:hover {
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.cf-lp-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: var(--cf-radius-md);
+  background: transparent;
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
+}
+
+.cf-lp-btn-ghost:hover {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-strong);
+}
+
+.cf-lp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-brand-orange);
+  border: 0;
+  color: var(--cf-text-on-accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-lp-btn-primary:hover {
+  background: var(--cf-brand-orange-hover);
+}
+
+.cf-lp-mobile-trigger {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  place-items: center;
+  cursor: pointer;
+}
+
+.cf-lp-mobile-menu {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 24px 20px;
+  background: var(--cf-surface-primary);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-mobile-menu.open {
+  display: flex;
+}
+
+.cf-lp-mobile-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cf-lp-mobile-links a {
+  padding: 9px 10px;
+  border-radius: var(--cf-radius-sm);
+  color: var(--cf-text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cf-lp-mobile-links a:hover {
+  background: var(--cf-surface-secondary);
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-mobile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cf-border-default);
+}
+
+/* 2. Hero Section (Editorial Split + Real UI Showcase)
+   ========================================================================== */
+.cf-lp-hero {
+  padding: 64px 0 56px;
+  background: var(--cf-bg-gradient);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.12fr);
+  gap: 42px;
+  align-items: center;
+}
+
+.cf-lp-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cf-brand-orange);
+  margin-bottom: 12px;
+}
+
+.cf-lp-hero h1 {
+  margin: 0 0 16px;
+  font-family: var(--cf-font-heading);
+  font-size: clamp(2.1rem, 3.8vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-hero-desc {
+  margin: 0 0 24px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--cf-text-secondary);
+  max-width: 520px;
+}
+
+.cf-lp-hero-ctas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cf-lp-cta-lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-brand-orange);
+  color: var(--cf-text-on-accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-lp-cta-lg:hover {
+  background: var(--cf-brand-orange-hover);
+}
+
+.cf-lp-cta-sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
+}
+
+.cf-lp-cta-sec:hover {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-strong);
+}
+
+.cf-lp-hero-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--cf-text-muted);
+}
+
+/* Layered Product UI Composition */
+.cf-lp-hero-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-lp-ui-window {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  box-shadow: var(--cf-shadow-lg);
+  overflow: hidden;
+}
+
+.cf-lp-ui-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--cf-surface-inset);
+  border-bottom: 1px solid var(--cf-border-default);
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-lp-ui-topbar b {
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-ui-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--cf-success-dim);
+  color: var(--cf-success);
+}
+
+.cf-lp-ui-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-lp-ui-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cf-lp-ui-kpi {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cf-lp-ui-kpi small {
+  font-size: 10px;
+  color: var(--cf-text-muted);
+}
+
+.cf-lp-ui-kpi b {
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-ui-kpi b.orange { color: var(--cf-brand-orange); }
+.cf-lp-ui-kpi b.green { color: var(--cf-success); }
+.cf-lp-ui-kpi b.blue { color: var(--cf-brand-blue); }
+
+.cf-lp-ui-subgrid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 10px;
+}
+
+.cf-lp-ui-card {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cf-lp-ui-card-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cf-text-muted);
+}
+
+.cf-lp-ui-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+  padding: 4px 0;
+  border-top: 1px solid var(--cf-border-subtle);
+}
+
+.cf-lp-ui-line:first-of-type {
+  border-top: 0;
+}
+
+.cf-lp-ui-line b {
+  color: var(--cf-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Capabilities Strip
+   ========================================================================== */
+.cf-lp-cap-strip {
+  padding: 26px 0;
+  background: var(--cf-surface-primary);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-cap-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.cf-lp-cap-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+}
+
+.cf-lp-cap-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cf-lp-cap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-cap-pill svg {
+  color: var(--cf-brand-orange);
+}
+
+/* 4. Shared Section Styles
+   ========================================================================== */
+.cf-lp-section {
+  padding: 68px 0;
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-section.alt {
+  background: var(--cf-surface-primary);
+}
+
+.cf-lp-section.deep {
+  background: var(--cf-bg-main);
+}
+
+.cf-lp-sec-head {
+  max-width: 680px;
+  margin-bottom: 36px;
+}
+
+.cf-lp-sec-head h2 {
+  margin: 0 0 10px;
+  font-family: var(--cf-font-heading);
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-sec-head p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--cf-text-secondary);
+}
+
+/* 5. Product Overview (Varied Alternating Splits + 3-Col Grid)
+   ========================================================================== */
+.cf-lp-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: center;
+  margin-bottom: 36px;
+}
+
+.cf-lp-split-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cf-lp-feature-block {
+  padding: 14px 16px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-feature-block h3 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf-lp-feature-block h3 svg {
+  color: var(--cf-brand-orange);
+}
+
+.cf-lp-feature-block p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--cf-text-secondary);
+}
+
+.cf-lp-mod-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cf-lp-mod-card {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cf-lp-mod-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--cf-radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-brand-orange);
+}
+
+.cf-lp-mod-card h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-mod-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--cf-text-secondary);
+}
+
+/* 6. Interactive Product Showcase
+   ========================================================================== */
+.cf-lp-showcase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.cf-lp-sc-tab {
+  padding: 8px 14px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--cf-transition-fast);
+}
+
+.cf-lp-sc-tab:hover {
+  border-color: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-sc-tab.active {
+  background: var(--cf-brand-orange);
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-text-on-accent);
+  font-weight: 700;
+}
+
+.cf-lp-showcase-frame {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.35fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.cf-lp-sc-info h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-sc-info p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--cf-text-secondary);
+}
+
+.cf-lp-sc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.cf-lp-sc-tags span {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+/* 7. 6-Stage Workflow Timeline
+   ========================================================================== */
+.cf-lp-workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cf-lp-wf-step {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-lp-wf-num {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--cf-brand-orange);
+}
+
+.cf-lp-wf-step h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-wf-step p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cf-text-secondary);
+}
+
+/* 8. Business Value (2x2 Grid)
+   ========================================================================== */
+.cf-lp-value-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cf-lp-value-card {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.cf-lp-value-card svg {
+  color: var(--cf-brand-blue);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cf-lp-value-card h3 {
+  margin: 0 0 5px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-value-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--cf-text-secondary);
+}
+
+/* 9. Analytics Preview Section
+   ========================================================================== */
+.cf-lp-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cf-lp-an-card {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-lp-an-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.cf-lp-an-head b {
+  font-size: 14px;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-an-head span {
+  font-size: 11px;
+  color: var(--cf-text-muted);
+}
+
+/* 10. Closing CTA Section
+   ========================================================================== */
+.cf-lp-cta-section {
+  padding: 64px 0;
+  background: var(--cf-surface-primary);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-cta-box {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-xl);
+  padding: 40px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cf-lp-cta-box h2 {
+  margin: 0 0 8px;
+  font-family: var(--cf-font-heading);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  color: var(--cf-text-primary);
+}
+
+.cf-lp-cta-box p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--cf-text-secondary);
+  max-width: 560px;
+}
+
+/* 11. FAQ Accordion
+   ========================================================================== */
+.cf-lp-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: 860px;
+}
+
+.cf-lp-faq-item {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  overflow: hidden;
+}
+
+.cf-lp-faq-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--cf-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cf-lp-faq-btn:hover {
+  background: var(--cf-surface-secondary);
+}
+
+.cf-lp-faq-ans {
+  padding: 0 18px 15px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--cf-text-secondary);
+}
+
+/* 12. Footer
+   ========================================================================== */
+.cf-lp-footer {
+  padding: 44px 0 28px;
+  background: var(--cf-bg-sidebar);
+}
+
+.cf-lp-footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 28px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-lp-footer-col b {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cf-text-primary);
+  margin-bottom: 10px;
+}
+
+.cf-lp-footer-col a,
+.cf-lp-footer-col button {
+  display: block;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  color: var(--cf-text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cf-lp-footer-col a:hover,
+.cf-lp-footer-col button:hover {
+  color: var(--cf-brand-orange);
+}
+
+.cf-lp-footer-bottom {
+  padding-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--cf-text-muted);
+}
+
+/* 13. Staff Login Modal (Dual-Theme)
+   ========================================================================== */
+.cf-lp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--cf-modal-backdrop);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 120;
+}
+
+.cf-lp-login-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-strong);
+  border-radius: var(--cf-radius-lg);
+  padding: 22px;
+  box-shadow: var(--cf-shadow-lg);
+  color: var(--cf-text-primary);
+}
+
+/* 14. Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1040px) {
+  .cf-lp-nav-links {
+    display: none;
+  }
+
+  .cf-lp-mobile-trigger {
+    display: grid;
+  }
+
+  .cf-lp-hero-grid,
+  .cf-lp-split,
+  .cf-lp-showcase-frame {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-lp-mod-grid-3,
+  .cf-lp-workflow-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-lp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .cf-lp-nav-actions {
+    display: none;
+  }
+
+  .cf-lp-hero {
+    padding: 40px 0;
+  }
+
+  .cf-lp-section {
+    padding: 44px 0;
+  }
+
+  .cf-lp-ui-kpis,
+  .cf-lp-ui-subgrid,
+  .cf-lp-mod-grid-3,
+  .cf-lp-workflow-grid,
+  .cf-lp-value-grid,
+  .cf-lp-analytics-grid,
+  .cf-lp-footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-lp-cta-box {
+    padding: 24px 20px;
+  }
+}

@@ -1154,6 +1154,9 @@ export default function App() {
         isAuthenticated={Boolean(authToken)}
         onLoginSuccess={handleLoginSuccess}
         onEnterApp={() => setViewMode('app')}
+        themeMode={themeMode}
+        resolvedTheme={resolvedTheme}
+        onThemeChange={setThemeMode}
       />
     );
   }
