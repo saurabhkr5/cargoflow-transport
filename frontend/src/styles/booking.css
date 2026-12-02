@@ -851,6 +851,10 @@
     grid-template-columns: 1fr;
   }
 
+  .cf-bill-doc {
+    overflow-x: auto;
+  }
+
   .cf-bk-actions {
     justify-content: stretch;
   }

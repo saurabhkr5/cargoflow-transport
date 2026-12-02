@@ -574,4 +574,13 @@
   .cf-reg-panel {
     padding: 13px;
   }
+
+  .cf-reg-search {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .cf-reg-filter-group {
+    width: 100%;
+  }
 }

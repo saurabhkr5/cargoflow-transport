@@ -356,6 +356,7 @@
   font-size: 13px;
   display: flex;
   align-items: center;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -375,6 +376,10 @@
   color: var(--cf-text-primary);
   font-family: var(--cf-font-heading);
   font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topright {
@@ -612,5 +617,21 @@
   .user-pill {
     font-size: 11px;
     padding: 3px 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .topright {
+    gap: 6px;
+  }
+  .user-badge {
+    display: none;
+  }
+  .content {
+    padding: 10px 10px;
   }
 }

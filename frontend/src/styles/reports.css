@@ -704,4 +704,13 @@
   .cf-rep-insights {
     padding: 13px;
   }
+
+  .cf-rep-donut-layout {
+    justify-content: center;
+  }
+
+  .cf-rep-donut-legend {
+    min-width: 0;
+    width: 100%;
+  }
 }
