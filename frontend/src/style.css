@@ -1,33 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
-
-:root {
-  --font-heading: 'Plus Jakarta Sans', sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  
-  --bg-app: #f5f7fa;
-  --bg-sidebar: #061826;
-  --bg-sidebar-hover: #0d273c;
-  --bg-card: #ffffff;
-  
-  --border-subtle: #e2e8f0;
-  --border-light: #edf2f7;
-  
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-light: #94a3b8;
-  
-  --primary: #0891b2;
-  --primary-hover: #0e7490;
-  --primary-subtle: #ecfeff;
-  
-  --success: #10b981;
-  --success-bg: #ecfdf5;
-  --warning: #f59e0b;
-  --warning-bg: #fffbeb;
-  --danger: #ef4444;
-  --danger-bg: #fef2f2;
-}
+/* Global tokens & component standards are loaded from ./styles/tokens.css and ./styles/components.css */
 
 * {
   box-sizing: border-box;
@@ -42,11 +13,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--cf-border-default);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--cf-border-strong);
 }
 
 html, body {
@@ -56,9 +27,9 @@ html, body {
   overflow-x: hidden;
   overflow-y: auto;
   scroll-behavior: smooth;
-  font-family: var(--font-body);
-  color: var(--text-primary);
-  background: var(--bg-app);
+  font-family: var(--cf-font-body);
+  color: var(--cf-text-primary);
+  background: var(--cf-bg-gradient);
   -webkit-font-smoothing: antialiased;
 }
 

@@ -1,0 +1,125 @@
+/* ============================================================================
+   CARGOFLOW DESIGN SYSTEM — PHASE 1: OBSIDIAN GRAPHITE DESIGN TOKENS
+   Centralized source of truth for colours, gradients, typography, spacing,
+   radii, shadows, transitions, and focus states.
+   ============================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root {
+  /* --- 1. Background & Surface Hierarchy (Obsidian Graphite) --- */
+  --cf-bg-main: #090A0C;
+  --cf-bg-sidebar: #070809;
+  --cf-surface-primary: #111216;
+  --cf-surface-secondary: #17191E;
+  --cf-surface-elevated: #202329;
+  --cf-surface-hover: #1C1F26;
+
+  /* --- 2. Gradient System --- */
+  --cf-bg-gradient: linear-gradient(135deg, #090A0C 0%, #101115 55%, #17181D 100%);
+  --cf-panel-gradient: linear-gradient(145deg, #17191E 0%, #111216 100%);
+  --cf-glow-orange: radial-gradient(circle at top right, rgba(242, 140, 40, 0.14), transparent 60%);
+  --cf-glow-purple: radial-gradient(circle at top left, rgba(145, 102, 245, 0.12), transparent 60%);
+
+  /* --- 3. Border Tokens --- */
+  --cf-border-default: #292C32;
+  --cf-border-subtle: #1E2026;
+  --cf-border-strong: #383C45;
+  --cf-border-focus: #F28C28;
+
+  /* --- 4. Text Hierarchy --- */
+  --cf-text-primary: #F1F1F3;
+  --cf-text-secondary: #A1A3AB;
+  --cf-text-muted: #72757F;
+  --cf-text-inverse: #090A0C;
+
+  /* --- 5. Brand & Semantic Accents (Preserving CargoFlow Orange + Blue) --- */
+  --cf-brand-orange: #F28C28;
+  --cf-brand-orange-hover: #FF9C3E;
+  --cf-brand-orange-subtle: rgba(242, 140, 40, 0.14);
+
+  --cf-brand-blue: #35A8E5;
+  --cf-brand-blue-hover: #4DB8F0;
+  --cf-brand-blue-subtle: rgba(53, 168, 229, 0.14);
+
+  --cf-success: #29C58A;
+  --cf-success-bg: rgba(41, 197, 138, 0.14);
+
+  --cf-warning: #F2AF48;
+  --cf-warning-bg: rgba(242, 175, 72, 0.14);
+
+  --cf-danger: #F16C6C;
+  --cf-danger-bg: rgba(241, 108, 108, 0.14);
+
+  --cf-purple: #9166F5;
+  --cf-purple-bg: rgba(145, 102, 245, 0.14);
+
+  /* --- 6. Typography Families & Scale --- */
+  --cf-font-heading: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --cf-font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --cf-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --cf-text-page-title: 1.5rem;      /* 24px */
+  --cf-text-section-heading: 1.125rem;/* 18px */
+  --cf-text-card-title: 0.9375rem;   /* 15px */
+  --cf-text-body: 0.875rem;          /* 14px */
+  --cf-text-label: 0.78125rem;       /* 12.5px */
+  --cf-text-th: 0.75rem;             /* 12px */
+  --cf-text-td: 0.8125rem;           /* 13px */
+  --cf-text-financial: 1.25rem;      /* 20px */
+  --cf-text-desc: 0.8125rem;         /* 13px */
+
+  /* --- 7. Spacing Scale --- */
+  --cf-space-1: 4px;
+  --cf-space-2: 8px;
+  --cf-space-3: 12px;
+  --cf-space-4: 16px;
+  --cf-space-5: 20px;
+  --cf-space-6: 24px;
+  --cf-space-8: 32px;
+  --cf-space-10: 40px;
+  --cf-space-12: 48px;
+
+  /* --- 8. Border Radius --- */
+  --cf-radius-xs: 4px;
+  --cf-radius-sm: 6px;
+  --cf-radius-md: 8px;
+  --cf-radius-lg: 12px;
+  --cf-radius-xl: 16px;
+  --cf-radius-pill: 9999px;
+
+  /* --- 9. Shadows & Elevation --- */
+  --cf-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --cf-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --cf-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.65);
+  --cf-shadow-orange: 0 6px 20px rgba(242, 140, 40, 0.25);
+
+  /* --- 10. Transitions & Focus States --- */
+  --cf-transition-fast: 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  --cf-transition-base: 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --cf-focus-ring: 0 0 0 3px rgba(242, 140, 40, 0.28);
+  --cf-focus-ring-blue: 0 0 0 3px rgba(53, 168, 229, 0.28);
+
+  /* --- 11. Legacy Alias Mapping (Ensures Existing Styles Inherit Foundation) --- */
+  --font-heading: var(--cf-font-heading);
+  --font-body: var(--cf-font-body);
+  --bg-app: var(--cf-bg-main);
+  --bg-sidebar: var(--cf-bg-sidebar);
+  --bg-sidebar-hover: var(--cf-surface-secondary);
+  --bg-card: var(--cf-surface-primary);
+  --border-subtle: var(--cf-border-default);
+  --border-light: var(--cf-border-subtle);
+  --text-primary: var(--cf-text-primary);
+  --text-secondary: var(--cf-text-secondary);
+  --text-muted: var(--cf-text-muted);
+  --text-light: var(--cf-text-muted);
+  --primary: var(--cf-brand-orange);
+  --primary-hover: var(--cf-brand-orange-hover);
+  --primary-subtle: var(--cf-brand-orange-subtle);
+  --success: var(--cf-success);
+  --success-bg: var(--cf-success-bg);
+  --warning: var(--cf-warning);
+  --warning-bg: var(--cf-warning-bg);
+  --danger: var(--cf-danger);
+  --danger-bg: var(--cf-danger-bg);
+}
