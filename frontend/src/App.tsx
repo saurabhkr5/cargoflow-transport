@@ -364,6 +364,8 @@ export default function App() {
   const [bookingSaving, setBookingSaving] = useState(false);
   const [registerPage, setRegisterPage] = useState(1);
   const [registerPageSize, setRegisterPageSize] = useState(25);
+  const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
+  const [showAllAreas, setShowAllAreas] = useState(false);
 
   // Global Theme State ('dark' | 'light' | 'system'), defaulting to 'dark' (Obsidian Graphite)
   const [themeMode, setThemeMode] = useState<'dark' | 'light' | 'system'>(() => {
@@ -3150,108 +3152,204 @@ export default function App() {
 
           {/* Module 10: Reports & Visual Analytics */}
           {page === 'Reports' && (
-            <div className="reports-container page-enter">
-              {/* Top KPI Strip */}
-              <div className="stats compact-stats mb-3">
-                <div className="stat">
-                  <div className="stat-top"><span>Recovery Rate</span><div className="stat-icon green"><TrendingUp size={16}/></div></div>
-                  <strong>
-                    {summary && Number(summary.total_freight) > 0
-                      ? `${Math.round((Number(summary.collected) / Number(summary.total_freight)) * 100)}%`
-                      : '0%'}
-                  </strong>
-                  <small>{money(summary?.collected || 0)} collected of {money(summary?.total_freight || 0)}</small>
+            <div className="page-enter cf-reports-page">
+              <header className="cf-rep-header">
+                <div className="cf-rep-header-left">
+                  <span className="cf-rep-eyebrow">Analytics &amp; Business Intelligence</span>
+                  <h1>Transport Analytics &amp; Reports</h1>
+                  <p>Live financial recovery, shipment pipeline, aging receivables, and route performance.</p>
                 </div>
-                <div className="stat">
-                  <div className="stat-top"><span>Avg Bill Value</span><div className="stat-icon blue"><ReceiptText size={16}/></div></div>
-                  <strong>
-                    {summary && summary.bills > 0
-                      ? money(Number(summary.total_freight) / summary.bills)
-                      : '₹0'}
-                  </strong>
-                  <small>Across {summary?.bills || 0} transport bills</small>
-                </div>
-                <div className="stat">
-                  <div className="stat-top"><span>Delivery Completion</span><div className="stat-icon purple"><Truck size={16}/></div></div>
-                  <strong>
-                    {insights?.delivery_pipeline?.total
-                      ? `${Math.round((insights.delivery_pipeline.delivered / insights.delivery_pipeline.total) * 100)}%`
-                      : '0%'}
-                  </strong>
-                  <small>{insights?.delivery_pipeline?.delivered || 0} delivered · {insights?.delivery_pipeline?.dispatched || 0} on road</small>
-                </div>
-                <div className="stat">
-                  <div className="stat-top"><span>Total Pending Aging</span><div className="stat-icon orange"><Clock size={16}/></div></div>
-                  <strong>{money(agingData?.total ?? summary?.outstanding ?? 0)}</strong>
-                  <small>30+ days overdue: {money(agingData?.days_30_plus || 0)}</small>
-                </div>
-              </div>
+              </header>
 
-              {/* Top Insights & Business Takeaways Banner */}
-              <div className="insights-panel compact-insights">
-                <div className="insights-header">
-                  <Lightbulb size={18} className="text-orange"/>
+              {/* A. Top 4 KPIs */}
+              {(() => {
+                const recoveryPct = summary && Number(summary.total_freight) > 0
+                  ? Math.round((Number(summary.collected) / Number(summary.total_freight)) * 100)
+                  : 0;
+                const deliveryPct = insights?.delivery_pipeline?.total
+                  ? Math.round((insights.delivery_pipeline.delivered / insights.delivery_pipeline.total) * 100)
+                  : 0;
+                return (
+                  <section className="cf-rep-kpi-grid" aria-label="Analytics summary KPIs">
+                    <div className="cf-rep-kpi">
+                      <div className="cf-rep-kpi-top">
+                        <span>Recovery Rate</span>
+                        <div className="cf-rep-kpi-icon green"><TrendingUp size={15} /></div>
+                      </div>
+                      <strong>{recoveryPct}%</strong>
+                      <div className="cf-rep-mini-track">
+                        <div className="cf-rep-mini-fill green" style={{ width: `${Math.min(100, recoveryPct)}%` }} />
+                      </div>
+                      <small>{money(summary?.collected || 0)} collected of {money(summary?.total_freight || 0)}</small>
+                    </div>
+
+                    <div className="cf-rep-kpi">
+                      <div className="cf-rep-kpi-top">
+                        <span>Avg Bill Value</span>
+                        <div className="cf-rep-kpi-icon blue"><ReceiptText size={15} /></div>
+                      </div>
+                      <strong>
+                        {summary && summary.bills > 0
+                          ? money(Number(summary.total_freight) / summary.bills)
+                          : '₹0'}
+                      </strong>
+                      <small>Across {summary?.bills || 0} transport bills</small>
+                    </div>
+
+                    <div className="cf-rep-kpi">
+                      <div className="cf-rep-kpi-top">
+                        <span>Delivery Completion</span>
+                        <div className="cf-rep-kpi-icon neutral"><Truck size={15} /></div>
+                      </div>
+                      <strong>{deliveryPct}%</strong>
+                      <div className="cf-rep-mini-track">
+                        <div className="cf-rep-mini-fill blue" style={{ width: `${Math.min(100, deliveryPct)}%` }} />
+                      </div>
+                      <small>{insights?.delivery_pipeline?.delivered || 0} delivered · {insights?.delivery_pipeline?.dispatched || 0} on road</small>
+                    </div>
+
+                    <div className="cf-rep-kpi">
+                      <div className="cf-rep-kpi-top">
+                        <span>Total Pending Aging</span>
+                        <div className="cf-rep-kpi-icon orange"><Clock size={15} /></div>
+                      </div>
+                      <strong>{money(agingData?.total ?? summary?.outstanding ?? 0)}</strong>
+                      <small>30+ days overdue: {money(agingData?.days_30_plus || 0)}</small>
+                    </div>
+                  </section>
+                );
+              })()}
+
+              {/* B. Business Insights & Practical Tips */}
+              <section className="cf-rep-insights">
+                <div className="cf-rep-insights-head">
+                  <div className="cf-rep-insights-badge"><Lightbulb size={16} /></div>
                   <div>
-                    <h3>Business Insights & Practical Tips</h3>
+                    <h2>Business Insights &amp; Practical Tips</h2>
                     <p>Automated takeaways computed from your live bookings, dispatches, and collections.</p>
                   </div>
                 </div>
-                <div className="insights-chips-grid">
+                <div className="cf-rep-insights-grid">
                   {(insights?.key_insights || [
-                    "Money Recovery Rate: Strong collections recorded this week.",
-                    "Pending Collections: Keep following up on To-Pay bills.",
-                    "Settlement: Ensure all driver cash is verified before evening closing."
-                  ]).map((tip, i) => (
-                    <div className="insight-card" key={i}>
-                      <ChevronRight size={14} className="text-blue" />
-                      <span>{tip}</span>
-                    </div>
-                  ))}
+                    'Money Recovery Rate: Strong collections recorded this week.',
+                    'Pending Collections: Keep following up on To-Pay bills.',
+                    'Settlement: Ensure all driver cash is verified before evening closing.'
+                  ]).map((tip, i) => {
+                    const isWarn = /overdue|pending|unpaid|baaki|due|alert|warning/i.test(tip);
+                    return (
+                      <div className={`cf-rep-insight-item ${isWarn ? 'warn' : 'info'}`} key={i}>
+                        {isWarn ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+                        <span>{tip}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
+              </section>
 
-              {/* Visual Charts Grid: Row 1 (7-Day Revenue + Delivery Pipeline Donut) */}
-              <div className="charts-grid mt-3">
-                {/* 1. Daily Revenue Bar Chart */}
-                <section className="panel chart-card compact-chart">
-                  <div className="panel-head compact-head">
+              {/* Main Analytics Row: 7-Day Billed vs Collected Trend + Shipment Pipeline */}
+              <div className="cf-rep-row-main">
+                {/* C. 7-Day Billed vs Collected Dual-Line & Area Chart */}
+                <section className="cf-rep-panel">
+                  <div className="cf-rep-panel-head">
                     <div>
                       <h2>7-Day Billed vs Collected Trend</h2>
                       <p>Daily booked freight compared against payments received</p>
                     </div>
-                  </div>
-                  <div className="simple-bar-chart">
-                    <div className="chart-legend">
-                      <span className="legend-dot billed"></span> Total Billed
-                      <span className="legend-dot collected" style={{ marginLeft: '14px' }}></span> Cash Collected
+                    <div className="cf-rep-legend-inline">
+                      <span className="cf-rep-legend-item"><span className="cf-rep-dot orange" /> Total Billed</span>
+                      <span className="cf-rep-legend-item"><span className="cf-rep-dot green" /> Cash Collected</span>
                     </div>
-                    <div className="bars-wrapper">
-                      {(insights?.daily_revenue || []).map((d, i) => {
-                        const maxVal = Math.max(
-                          ...(insights?.daily_revenue || []).map(x => Math.max(x.billed, x.collected)),
-                          1000
-                        );
-                        const billedH = Math.min(100, Math.round((d.billed / maxVal) * 100));
-                        const colH = Math.min(100, Math.round((d.collected / maxVal) * 100));
-                        return (
-                          <div className="bar-column" key={i}>
-                            <div className="bars-pair">
-                              <div className="bar billed" style={{ height: `${billedH}%` }} title={`Billed: ₹${d.billed}`}></div>
-                              <div className="bar collected" style={{ height: `${colH}%` }} title={`Collected: ₹${d.collected}`}></div>
-                            </div>
-                            <span className="bar-label">{d.day}</span>
+                  </div>
+                  {(() => {
+                    const rows = insights?.daily_revenue || [];
+                    if (rows.length === 0) {
+                      return <div className="empty">No 7-day trend data available yet.</div>;
+                    }
+                    const W = 560;
+                    const H = 205;
+                    const padL = 52;
+                    const padR = 16;
+                    const padT = 16;
+                    const padB = 28;
+                    const plotW = W - padL - padR;
+                    const plotH = H - padT - padB;
+                    const maxVal = Math.max(...rows.map(r => Math.max(Number(r.billed) || 0, Number(r.collected) || 0)), 1000);
+                    const xAt = (idx: number) => rows.length === 1 ? padL + plotW / 2 : padL + (idx / (rows.length - 1)) * plotW;
+                    const yAt = (val: number) => padT + plotH - (Math.max(0, val) / maxVal) * plotH;
+
+                    const billedPts = rows.map((r, i) => `${xAt(i)},${yAt(Number(r.billed) || 0)}`).join(' ');
+                    const colPts = rows.map((r, i) => `${xAt(i)},${yAt(Number(r.collected) || 0)}`).join(' ');
+                    const billedArea = `${padL},${padT + plotH} ${billedPts} ${xAt(rows.length - 1)},${padT + plotH}`;
+                    const colArea = `${padL},${padT + plotH} ${colPts} ${xAt(rows.length - 1)},${padT + plotH}`;
+
+                    const fmtAxis = (v: number) => v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${Math.round(v)}`;
+                    const hovered = hoveredTrendIdx !== null ? rows[hoveredTrendIdx] : null;
+
+                    return (
+                      <div className="cf-rep-trend-wrap" onMouseLeave={() => setHoveredTrendIdx(null)}>
+                        {hovered && (
+                          <div className="cf-rep-tooltip">
+                            <b>{hovered.day}</b>
+                            <span><span className="cf-rep-dot orange" /> Billed: <b>{money(hovered.billed)}</b></span>
+                            <span><span className="cf-rep-dot green" /> Collected: <b>{money(hovered.collected)}</b></span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                        )}
+                        <svg viewBox={`0 0 ${W} ${H}`} className="cf-rep-trend-svg" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="cfTrendBilledGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="var(--cf-brand-orange)" stopOpacity="0.22" />
+                              <stop offset="100%" stopColor="var(--cf-brand-orange)" stopOpacity="0" />
+                            </linearGradient>
+                            <linearGradient id="cfTrendColGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="var(--cf-success)" stopOpacity="0.2" />
+                              <stop offset="100%" stopColor="var(--cf-success)" stopOpacity="0" />
+                            </linearGradient>
+                          </defs>
+
+                          {[0, 0.5, 1].map((t, gi) => {
+                            const y = padT + plotH * (1 - t);
+                            return (
+                              <g key={gi}>
+                                <line x1={padL} y1={y} x2={W - padR} y2={y} className="cf-rep-grid-line" />
+                                <text x={padL - 8} y={y + 3.5} textAnchor="end" className="cf-rep-axis-text">
+                                  {fmtAxis(maxVal * t)}
+                                </text>
+                              </g>
+                            );
+                          })}
+
+                          <polygon points={billedArea} fill="url(#cfTrendBilledGrad)" />
+                          <polygon points={colArea} fill="url(#cfTrendColGrad)" />
+
+                          <polyline fill="none" stroke="var(--cf-brand-orange)" strokeWidth="2.25" strokeLinejoin="round" points={billedPts} />
+                          <polyline fill="none" stroke="var(--cf-success)" strokeWidth="2.25" strokeLinejoin="round" points={colPts} />
+
+                          {rows.map((r, i) => {
+                            const x = xAt(i);
+                            const yB = yAt(Number(r.billed) || 0);
+                            const yC = yAt(Number(r.collected) || 0);
+                            const active = hoveredTrendIdx === i;
+                            return (
+                              <g key={i} onMouseEnter={() => setHoveredTrendIdx(i)} style={{ cursor: 'pointer' }}>
+                                <rect x={x - 18} y={padT} width={36} height={plotH} fill="transparent" />
+                                {active && <line x1={x} y1={padT} x2={x} y2={padT + plotH} className="cf-rep-grid-line" strokeDasharray="3 3" />}
+                                <circle cx={x} cy={yB} r={active ? 4.5 : 3} fill="var(--cf-brand-orange)" stroke="var(--cf-surface-primary)" strokeWidth="1.5" />
+                                <circle cx={x} cy={yC} r={active ? 4.5 : 3} fill="var(--cf-success)" stroke="var(--cf-surface-primary)" strokeWidth="1.5" />
+                                <text x={x} y={H - 6} textAnchor="middle" className="cf-rep-axis-text">{r.day}</text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+                    );
+                  })()}
                 </section>
 
-                {/* 2. SVG Donut Chart: Shipment & Delivery Pipeline */}
-                <section className="panel chart-card compact-chart">
-                  <div className="panel-head compact-head">
+                {/* D. Shipment & Bill Return Pipeline Doughnut */}
+                <section className="cf-rep-panel">
+                  <div className="cf-rep-panel-head">
                     <div>
-                      <h2>Shipment & Bill Return Pipeline</h2>
+                      <h2>Shipment &amp; Bill Return Pipeline</h2>
                       <p>Live distribution across Godown, On Road, and Delivered</p>
                     </div>
                   </div>
@@ -3267,107 +3365,140 @@ export default function App() {
                     const lenRoad = (pRoad / 100) * c;
                     const lenWh = (pWh / 100) * c;
                     return (
-                      <div className="donut-chart-layout">
-                        <svg width="132" height="132" viewBox="0 0 120 120" className="donut-svg">
-                          <circle cx="60" cy="60" r={r} fill="none" stroke="#e2e8f0" strokeWidth="14" />
-                          <circle
-                            cx="60" cy="60" r={r} fill="none" stroke="#10b981" strokeWidth="14"
-                            strokeDasharray={`${lenDel} ${c}`} strokeDashoffset="0"
-                            transform="rotate(-90 60 60)"
-                          />
-                          <circle
-                            cx="60" cy="60" r={r} fill="none" stroke="#f59e0b" strokeWidth="14"
-                            strokeDasharray={`${lenRoad} ${c}`} strokeDashoffset={-lenDel}
-                            transform="rotate(-90 60 60)"
-                          />
-                          <circle
-                            cx="60" cy="60" r={r} fill="none" stroke="#2563eb" strokeWidth="14"
-                            strokeDasharray={`${lenWh} ${c}`} strokeDashoffset={-(lenDel + lenRoad)}
-                            transform="rotate(-90 60 60)"
-                          />
-                          <text x="60" y="57" textAnchor="middle" className="donut-center-num">{dp.total}</text>
-                          <text x="60" y="72" textAnchor="middle" className="donut-center-lbl">Total Bills</text>
-                        </svg>
-                        <div className="donut-legend-list">
-                          <div className="donut-legend-item">
-                            <span className="legend-dot" style={{ background: '#10b981' }}></span>
-                            <span>Delivered</span>
-                            <b>{dp.delivered} ({Math.round(pDel)}%)</b>
-                          </div>
-                          <div className="donut-legend-item">
-                            <span className="legend-dot" style={{ background: '#f59e0b' }}></span>
-                            <span>On Road (Dispatched)</span>
-                            <b>{dp.dispatched} ({Math.round(pRoad)}%)</b>
-                          </div>
-                          <div className="donut-legend-item">
-                            <span className="legend-dot" style={{ background: '#2563eb' }}></span>
-                            <span>In Godown</span>
-                            <b>{dp.in_warehouse} ({Math.round(pWh)}%)</b>
-                          </div>
-                          <div className="donut-return-pill">
-                            Physical Bills Returned: <b>{dp.returned_physical}</b> · With Driver: <b className="text-orange">{dp.with_driver}</b>
+                      <>
+                        <div className="cf-rep-donut-layout">
+                          <svg width="136" height="136" viewBox="0 0 120 120" className="cf-rep-donut-svg">
+                            <circle cx="60" cy="60" r={r} fill="none" className="cf-rep-donut-track" strokeWidth="13" />
+                            <circle
+                              cx="60" cy="60" r={r} fill="none" stroke="var(--cf-success)" strokeWidth="13"
+                              strokeDasharray={`${lenDel} ${c}`} strokeDashoffset="0"
+                              transform="rotate(-90 60 60)"
+                            />
+                            <circle
+                              cx="60" cy="60" r={r} fill="none" stroke="var(--cf-warning)" strokeWidth="13"
+                              strokeDasharray={`${lenRoad} ${c}`} strokeDashoffset={-lenDel}
+                              transform="rotate(-90 60 60)"
+                            />
+                            <circle
+                              cx="60" cy="60" r={r} fill="none" stroke="var(--cf-brand-blue)" strokeWidth="13"
+                              strokeDasharray={`${lenWh} ${c}`} strokeDashoffset={-(lenDel + lenRoad)}
+                              transform="rotate(-90 60 60)"
+                            />
+                            <text x="60" y="57" textAnchor="middle" className="cf-rep-donut-num">{dp.total}</text>
+                            <text x="60" y="72" textAnchor="middle" className="cf-rep-donut-sub">Total Bills</text>
+                          </svg>
+
+                          <div className="cf-rep-donut-legend">
+                            <div className="cf-rep-donut-row">
+                              <span className="cf-rep-donut-lbl"><span className="cf-rep-dot green" /> Delivered</span>
+                              <b>{dp.delivered} ({Math.round(pDel)}%)</b>
+                            </div>
+                            <div className="cf-rep-donut-row">
+                              <span className="cf-rep-donut-lbl"><span className="cf-rep-dot amber" /> On Road (Dispatched)</span>
+                              <b>{dp.dispatched} ({Math.round(pRoad)}%)</b>
+                            </div>
+                            <div className="cf-rep-donut-row">
+                              <span className="cf-rep-donut-lbl"><span className="cf-rep-dot blue" /> In Godown</span>
+                              <b>{dp.in_warehouse} ({Math.round(pWh)}%)</b>
+                            </div>
                           </div>
                         </div>
-                      </div>
+
+                        <div className="cf-rep-return-bar">
+                          <span>Physical Bills Returned: <b>{dp.returned_physical}</b></span>
+                          <span>With Driver: <b className="text-orange">{dp.with_driver}</b></span>
+                        </div>
+                      </>
                     );
                   })()}
                 </section>
               </div>
 
-              {/* Visual Charts Grid: Row 2 (Outstanding Aging + Area-Wise Revenue) */}
-              <div className="charts-grid mt-3">
-                {/* 3. Outstanding Aging Breakdown */}
-                <section className="panel chart-card compact-chart">
-                  <div className="panel-head compact-head">
+              {/* Financial Analytics Row: Outstanding Aging + Area-Wise Freight & Collections */}
+              <div className="cf-rep-row-equal">
+                {/* E. Outstanding Aging — Horizontal Stacked Distribution */}
+                <section className="cf-rep-panel">
+                  <div className="cf-rep-panel-head">
                     <div>
                       <h2>Outstanding Aging (Baaqi Age Buckets)</h2>
                       <p>Identify overdue receivables by age window</p>
                     </div>
                   </div>
-                  <div className="payment-modes-list">
-                    {[
-                      { label: '0 – 7 Days (Current)', val: Number(agingData?.days_0_7 || 0), color: '#2563eb' },
-                      { label: '8 – 15 Days', val: Number(agingData?.days_8_15 || 0), color: '#f59e0b' },
-                      { label: '16 – 30 Days', val: Number(agingData?.days_16_30 || 0), color: '#ea580c' },
-                      { label: '30+ Days (Overdue)', val: Number(agingData?.days_30_plus || 0), color: '#ef4444' }
-                    ].map((b, idx) => {
-                      const maxAge = Math.max(Number(agingData?.total || 1), 1);
-                      const pct = Math.round((b.val / maxAge) * 100);
-                      return (
-                        <div className="mode-row" key={idx}>
-                          <div className="mode-meta">
-                            <b>{b.label}</b>
-                            <span>{money(b.val)} ({pct}%)</span>
-                          </div>
-                          <div className="progress-track">
-                            <div className="progress-fill" style={{ width: `${pct}%`, background: b.color }}></div>
-                          </div>
+                  {(() => {
+                    const buckets = [
+                      { label: '0–7 Days (Current)', val: Number(agingData?.days_0_7 || 0), color: 'var(--cf-brand-blue)', dot: 'blue' },
+                      { label: '8–15 Days', val: Number(agingData?.days_8_15 || 0), color: 'var(--cf-warning)', dot: 'amber' },
+                      { label: '16–30 Days', val: Number(agingData?.days_16_30 || 0), color: 'var(--cf-brand-orange)', dot: 'orange' },
+                      { label: '30+ Days (Overdue)', val: Number(agingData?.days_30_plus || 0), color: 'var(--cf-danger)', dot: 'danger' }
+                    ];
+                    const maxAge = Math.max(Number(agingData?.total || 0), buckets.reduce((s, b) => s + b.val, 0), 1);
+                    return (
+                      <>
+                        <div className="cf-rep-stacked-bar" aria-label="Outstanding aging distribution">
+                          {buckets.filter(b => b.val > 0).map((b, i) => (
+                            <div
+                              key={i}
+                              className="cf-rep-stacked-seg"
+                              style={{ width: `${(b.val / maxAge) * 100}%`, background: b.color }}
+                              title={`${b.label}: ${money(b.val)}`}
+                            />
+                          ))}
                         </div>
-                      );
-                    })}
-                  </div>
+                        <div className="cf-rep-aging-grid">
+                          {buckets.map((b, idx) => {
+                            const pct = Math.round((b.val / maxAge) * 100);
+                            return (
+                              <div className={`cf-rep-aging-bucket ${b.val === 0 ? 'is-zero' : ''}`} key={idx}>
+                                <div className="cf-rep-aging-head">
+                                  <span className={`cf-rep-dot ${b.dot}`} />
+                                  <span>{b.label}</span>
+                                </div>
+                                <div className="cf-rep-aging-vals">
+                                  <b>{money(b.val)}</b>
+                                  <span>{pct}%</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </section>
 
-                {/* 4. Area-Wise Revenue vs Outstanding */}
-                <section className="panel chart-card compact-chart">
-                  <div className="panel-head compact-head">
+                {/* F. Area-Wise Freight & Collections */}
+                <section className="cf-rep-panel">
+                  <div className="cf-rep-panel-head">
                     <div>
-                      <h2>Area-Wise Freight & Collections</h2>
-                      <p>Collected vs Outstanding across top delivery areas</p>
+                      <h2>Area-Wise Freight &amp; Collections</h2>
+                      <p>Collected vs total freight across delivery areas</p>
                     </div>
+                    {areaPerfData.length > 5 && (
+                      <button
+                        type="button"
+                        className="cf-rep-toggle-btn"
+                        onClick={() => setShowAllAreas(v => !v)}
+                      >
+                        {showAllAreas ? 'Show Top 5' : `Show All (${areaPerfData.length})`}
+                      </button>
+                    )}
                   </div>
-                  <div className="payment-modes-list">
-                    {(areaPerfData || []).slice(0, 5).map((a, idx) => {
+                  <div className="cf-rep-area-list">
+                    {(showAllAreas ? areaPerfData : areaPerfData.slice(0, 5)).map((a, idx) => {
                       const tot = Math.max(Number(a.total_freight), 1);
                       const colPct = Math.round((Number(a.collected) / tot) * 100);
                       return (
-                        <div className="mode-row" key={idx}>
-                          <div className="mode-meta">
-                            <b>{a.area} <small className="text-muted">({a.total_shipments} bills)</small></b>
-                            <span>{money(a.collected)} / {money(a.total_freight)} ({colPct}%)</span>
+                        <div className="cf-rep-area-row" key={idx}>
+                          <div className="cf-rep-area-top">
+                            <span className="cf-rep-area-name">
+                              {a.area} <small>({a.total_shipments} bills)</small>
+                            </span>
+                            <span className="cf-rep-area-nums">
+                              <b>{money(a.collected)}</b> / {money(a.total_freight)} ({colPct}%)
+                            </span>
                           </div>
-                          <div className="progress-track">
-                            <div className="progress-fill cash" style={{ width: `${colPct}%` }}></div>
+                          <div className="cf-rep-area-bar">
+                            <div className="cf-rep-area-bar-fill" style={{ width: `${Math.min(100, colPct)}%` }} />
                           </div>
                         </div>
                       );
@@ -3377,47 +3508,73 @@ export default function App() {
                 </section>
               </div>
 
-              {/* Visual Charts Grid: Row 3 (Payment Modes + Top Customers) */}
-              <div className="charts-grid mt-3">
-                {/* 5. Payment Modes Split */}
-                <section className="panel chart-card compact-chart">
-                  <div className="panel-head compact-head">
+              {/* Lower Analytics Row: Payment Mode Breakdown Donut + Top Customers Table */}
+              <div className="cf-rep-row-lower">
+                {/* G. Payment Mode Breakdown (Doughnut Chart) */}
+                <section className="cf-rep-panel">
+                  <div className="cf-rep-panel-head">
                     <div>
                       <h2>Payment Mode Breakdown</h2>
-                      <p>Cash vs UPI & Bank Transfer share</p>
+                      <p>Cash vs UPI &amp; Bank Transfer share</p>
                     </div>
                   </div>
-                  <div className="payment-modes-list">
-                    {(insights?.payment_methods || []).map((m, i) => (
-                      <div className="mode-row" key={i}>
-                        <div className="mode-meta">
-                          <b>{m.method}</b>
-                          <span>{money(m.amount)} ({m.percentage}%)</span>
-                        </div>
-                        <div className="progress-track">
-                          <div
-                            className={`progress-fill ${m.method.toLowerCase().includes('cash') ? 'cash' : 'online'}`}
-                            style={{ width: `${m.percentage}%` }}
-                          ></div>
+                  {(() => {
+                    const modes = insights?.payment_methods || [];
+                    const totalPaid = modes.reduce((s, m) => s + (Number(m.amount) || 0), 0);
+                    const r = 46;
+                    const c = 2 * Math.PI * r;
+                    const modeColors = ['var(--cf-success)', 'var(--cf-brand-blue)', 'var(--cf-brand-orange)', 'var(--cf-purple)'];
+                    let offset = 0;
+                    return modes.length > 0 ? (
+                      <div className="cf-rep-donut-layout">
+                        <svg width="136" height="136" viewBox="0 0 120 120" className="cf-rep-donut-svg">
+                          <circle cx="60" cy="60" r={r} fill="none" className="cf-rep-donut-track" strokeWidth="13" />
+                          {modes.map((m, i) => {
+                            const segLen = (Number(m.percentage) / 100) * c;
+                            const stroke = m.method.toLowerCase().includes('cash')
+                              ? 'var(--cf-success)'
+                              : m.method.toLowerCase().includes('upi') || m.method.toLowerCase().includes('bank')
+                                ? 'var(--cf-brand-blue)'
+                                : modeColors[i % modeColors.length];
+                            const dashOffset = -offset;
+                            offset += segLen;
+                            return (
+                              <circle
+                                key={i}
+                                cx="60" cy="60" r={r} fill="none" stroke={stroke} strokeWidth="13"
+                                strokeDasharray={`${segLen} ${c}`} strokeDashoffset={dashOffset}
+                                transform="rotate(-90 60 60)"
+                              />
+                            );
+                          })}
+                          <text x="60" y="57" textAnchor="middle" className="cf-rep-donut-num" style={{ fontSize: '13px' }}>{money(totalPaid)}</text>
+                          <text x="60" y="72" textAnchor="middle" className="cf-rep-donut-sub">Collected</text>
+                        </svg>
+                        <div className="cf-rep-donut-legend">
+                          {modes.map((m, i) => {
+                            const dotClass = m.method.toLowerCase().includes('cash')
+                              ? 'green'
+                              : m.method.toLowerCase().includes('upi') || m.method.toLowerCase().includes('bank')
+                                ? 'blue'
+                                : 'orange';
+                            return (
+                              <div className="cf-rep-donut-row" key={i}>
+                                <span className="cf-rep-donut-lbl"><span className={`cf-rep-dot ${dotClass}`} /> {m.method}</span>
+                                <b>{money(m.amount)} ({m.percentage}%)</b>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                  <div className="top-areas-box mt-3">
-                    <b>Busiest Delivery Routes</b>
-                    <div className="top-areas-tags">
-                      {(insights?.top_areas || []).map((a, i) => (
-                        <span className="area-rank-tag" key={i}>
-                          #{i+1} {a.area} ({a.count} bookings)
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                    ) : (
+                      <div className="empty">No payment mode data recorded yet.</div>
+                    );
+                  })()}
                 </section>
 
-                {/* 6. Top Customers Leaderboard */}
-                <section className="panel chart-card compact-chart">
-                  <div className="panel-head compact-head">
+                {/* H. Top Customers by Freight Volume */}
+                <section className="cf-rep-panel">
+                  <div className="cf-rep-panel-head">
                     <div>
                       <h2>Top Customers by Freight Volume</h2>
                       <p>Highest billing parties on your platform</p>
@@ -3426,16 +3583,21 @@ export default function App() {
                   <div className="tablewrap">
                     <table>
                       <thead>
-                        <tr><th>Customer</th><th>Bookings</th><th>Billed</th><th>Collected</th></tr>
+                        <tr>
+                          <th>Customer</th>
+                          <th className="num">Bookings</th>
+                          <th className="num">Billed</th>
+                          <th className="num">Collected</th>
+                        </tr>
                       </thead>
                       <tbody>
                         {(insights?.top_customers || []).length > 0 ? (
                           (insights?.top_customers || []).map((tc, idx) => (
                             <tr key={idx}>
                               <td><b>{tc.name}</b></td>
-                              <td>{tc.bookings}</td>
-                              <td>{money(tc.billed)}</td>
-                              <td className="text-green">{money(tc.collected)}</td>
+                              <td className="num">{tc.bookings}</td>
+                              <td className="num">{money(tc.billed)}</td>
+                              <td className="num text-green">{money(tc.collected)}</td>
                             </tr>
                           ))
                         ) : (
@@ -3446,6 +3608,31 @@ export default function App() {
                   </div>
                 </section>
               </div>
+
+              {/* I. Busiest Delivery Routes Leaderboard */}
+              <section className="cf-rep-panel">
+                <div className="cf-rep-panel-head">
+                  <div>
+                    <h2>Busiest Delivery Routes</h2>
+                    <p>Top destination corridors ranked by booking volume</p>
+                  </div>
+                </div>
+                {(insights?.top_areas || []).length > 0 ? (
+                  <div className="cf-rep-routes-grid">
+                    {(insights?.top_areas || []).map((a, i) => (
+                      <div className="cf-rep-route-card" key={i}>
+                        <span className={`cf-rep-route-rank ${i < 3 ? 'top' : ''}`}>#{i + 1}</span>
+                        <div className="cf-rep-route-info">
+                          <b>{a.area}</b>
+                          <small>{a.count} bookings</small>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty">No route volume data yet.</div>
+                )}
+              </section>
             </div>
           )}
 

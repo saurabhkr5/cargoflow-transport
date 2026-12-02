@@ -1,0 +1,707 @@
+/* ==========================================================================
+   CargoFlow — Transport Analytics & Intelligence Center (Reports Module)
+   Dual-Theme (Obsidian Graphite Dark + Porcelain Slate Light) using --cf-* tokens.
+   Strictly scoped to `.cf-reports-page`.
+   ========================================================================== */
+
+.cf-reports-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cf-space-4);
+  color: var(--cf-text-primary);
+}
+
+/* 1. Page Header
+   ========================================================================== */
+.cf-rep-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cf-space-4);
+  padding: 2px 2px var(--cf-space-3);
+  border-bottom: 1px solid var(--cf-border-default);
+  flex-wrap: wrap;
+}
+
+.cf-rep-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cf-rep-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cf-brand-orange);
+}
+
+.cf-rep-header h1 {
+  margin: 0;
+  font-family: var(--cf-font-sans);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-header p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--cf-text-secondary);
+}
+
+/* 2. Top KPI Strip (Uniform Enterprise Cards, No Top Gradient Strips)
+   ========================================================================== */
+.cf-rep-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cf-space-3);
+}
+
+.cf-rep-kpi {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 9px;
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.cf-rep-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-rep-kpi-top span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+}
+
+.cf-rep-kpi-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--cf-radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  flex-shrink: 0;
+}
+
+.cf-rep-kpi-icon.green { color: var(--cf-success); }
+.cf-rep-kpi-icon.blue { color: var(--cf-brand-blue); }
+.cf-rep-kpi-icon.orange { color: var(--cf-brand-orange); }
+.cf-rep-kpi-icon.neutral { color: var(--cf-text-secondary); }
+
+.cf-rep-kpi strong {
+  font-family: var(--cf-font-sans);
+  font-size: clamp(1.3rem, 1.8vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-kpi small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--cf-text-muted);
+}
+
+.cf-rep-mini-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cf-surface-secondary);
+  overflow: hidden;
+}
+
+.cf-rep-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+
+.cf-rep-mini-fill.green { background: var(--cf-success); }
+.cf-rep-mini-fill.blue { background: var(--cf-brand-blue); }
+
+/* 3. Business Insights & Practical Tips
+   ========================================================================== */
+.cf-rep-insights {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 15px 18px;
+  box-shadow: var(--cf-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-rep-insights-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cf-rep-insights-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--cf-radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--cf-brand-orange-dim);
+  color: var(--cf-brand-orange);
+  flex-shrink: 0;
+}
+
+.cf-rep-insights-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-insights-head p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--cf-text-muted);
+}
+
+.cf-rep-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cf-rep-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--cf-text-secondary);
+}
+
+.cf-rep-insight-item svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cf-rep-insight-item.warn svg { color: var(--cf-warning); }
+.cf-rep-insight-item.info svg { color: var(--cf-brand-blue); }
+
+/* 4. Analytics Rows & Shared Chart Panels
+   ========================================================================== */
+.cf-rep-row-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+  gap: var(--cf-space-4);
+  align-items: stretch;
+}
+
+.cf-rep-row-equal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cf-space-4);
+  align-items: stretch;
+}
+
+.cf-rep-row-lower {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.9fr) minmax(0, 1.35fr);
+  gap: var(--cf-space-4);
+  align-items: stretch;
+}
+
+.cf-rep-panel {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--cf-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cf-rep-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cf-rep-panel-head h2 {
+  margin: 0;
+  font-family: var(--cf-font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-panel-head p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--cf-text-muted);
+}
+
+.cf-rep-legend-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+}
+
+.cf-rep-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cf-rep-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cf-rep-dot.orange { background: var(--cf-brand-orange); }
+.cf-rep-dot.green { background: var(--cf-success); }
+.cf-rep-dot.blue { background: var(--cf-brand-blue); }
+.cf-rep-dot.amber { background: var(--cf-warning); }
+.cf-rep-dot.danger { background: var(--cf-danger); }
+.cf-rep-dot.purple { background: var(--cf-purple); }
+
+/* 5. 7-Day Billed vs Collected Area/Line Chart
+   ========================================================================== */
+.cf-rep-trend-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+}
+
+.cf-rep-trend-svg {
+  width: 100%;
+  height: 220px;
+  display: block;
+  overflow: visible;
+}
+
+.cf-rep-grid-line {
+  stroke: var(--cf-chart-grid);
+  stroke-width: 1;
+}
+
+.cf-rep-axis-text {
+  fill: var(--cf-chart-text);
+  font-family: var(--cf-font-sans);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rep-tooltip {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 8px 11px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-elevated);
+  border: 1px solid var(--cf-border-strong);
+  box-shadow: var(--cf-shadow-md);
+  font-size: 11.5px;
+  pointer-events: none;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rep-tooltip b {
+  color: var(--cf-text-primary);
+  font-size: 11px;
+}
+
+.cf-rep-tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cf-text-secondary);
+}
+
+/* 6. Donut Charts (Shipment Pipeline & Payment Mode Breakdown)
+   ========================================================================== */
+.cf-rep-donut-layout {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.cf-rep-donut-svg {
+  flex-shrink: 0;
+}
+
+.cf-rep-donut-track {
+  stroke: var(--cf-surface-secondary);
+}
+
+.cf-rep-donut-num {
+  fill: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rep-donut-sub {
+  fill: var(--cf-text-muted);
+  font-family: var(--cf-font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.cf-rep-donut-legend {
+  flex: 1;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-rep-donut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-subtle);
+  font-size: 12px;
+}
+
+.cf-rep-donut-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-rep-donut-row b {
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-return-bar {
+  margin-top: 2px;
+  padding: 8px 11px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-inset);
+  border: 1px solid var(--cf-border-default);
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cf-rep-return-bar b {
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-return-bar b.text-orange {
+  color: var(--cf-brand-orange);
+}
+
+/* 7. Outstanding Aging — Horizontal Stacked Distribution
+   ========================================================================== */
+.cf-rep-stacked-bar {
+  height: 14px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--cf-surface-secondary);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.cf-rep-stacked-seg {
+  height: 100%;
+  min-width: 4px;
+  transition: width 250ms ease;
+}
+
+.cf-rep-aging-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.cf-rep-aging-bucket {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cf-rep-aging-bucket.is-zero {
+  opacity: 0.6;
+}
+
+.cf-rep-aging-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+}
+
+.cf-rep-aging-vals {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-rep-aging-vals b {
+  font-size: 14px;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-aging-vals span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cf-text-muted);
+}
+
+/* 8. Area-Wise Freight & Collections (Compact Ranked Comparison)
+   ========================================================================== */
+.cf-rep-toggle-btn {
+  border: 1px solid var(--cf-border-default);
+  background: var(--cf-surface-secondary);
+  color: var(--cf-text-secondary);
+  border-radius: var(--cf-radius-sm);
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cf-rep-toggle-btn:hover {
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+.cf-rep-area-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cf-rep-area-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-subtle);
+}
+
+.cf-rep-area-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cf-rep-area-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-rep-area-name small {
+  font-weight: 500;
+  color: var(--cf-text-muted);
+  margin-left: 5px;
+}
+
+.cf-rep-area-nums {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-secondary);
+}
+
+.cf-rep-area-nums b {
+  color: var(--cf-success);
+}
+
+.cf-rep-area-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cf-brand-blue-dim);
+  overflow: hidden;
+}
+
+.cf-rep-area-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cf-success);
+}
+
+/* 9. Top Customers Table
+   ========================================================================== */
+.cf-reports-page .tablewrap {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+}
+
+.cf-reports-page thead th {
+  background: var(--cf-surface-inset);
+  color: var(--cf-text-muted);
+  border-bottom: 1px solid var(--cf-border-default);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cf-reports-page tbody td {
+  background: var(--cf-surface-secondary);
+  color: var(--cf-text-secondary);
+  border-bottom: 1px solid var(--cf-border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-reports-page tbody tr:nth-child(even) td {
+  background: var(--cf-surface-zebra);
+}
+
+.cf-reports-page tbody tr:hover td {
+  background: var(--cf-table-hover);
+  color: var(--cf-text-primary);
+}
+
+.cf-reports-page th.num,
+.cf-reports-page td.num {
+  text-align: right;
+}
+
+/* 10. Busiest Delivery Routes Leaderboard
+   ========================================================================== */
+.cf-rep-routes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.cf-rep-route-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+}
+
+.cf-rep-route-rank {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--cf-radius-sm);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+  flex-shrink: 0;
+}
+
+.cf-rep-route-rank.top {
+  background: var(--cf-brand-orange-dim);
+  border-color: rgba(242, 140, 40, 0.35);
+  color: var(--cf-brand-orange);
+}
+
+.cf-rep-route-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cf-rep-route-info b {
+  font-size: 12.5px;
+  color: var(--cf-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf-rep-route-info small {
+  font-size: 11px;
+  color: var(--cf-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 11. Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .cf-rep-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cf-rep-row-main,
+  .cf-rep-row-equal,
+  .cf-rep-row-lower,
+  .cf-rep-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cf-rep-kpi-grid,
+  .cf-rep-aging-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-rep-panel,
+  .cf-rep-insights {
+    padding: 13px;
+  }
+}
