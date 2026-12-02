@@ -1,0 +1,293 @@
+/* ==========================================================================
+   CargoFlow Phase 4.5 — Global Theme Bridge for Shared Components & Legacy Pages
+   Ensures all remaining pages (Bill Register, Warehouse, Dispatch, Bill Returns,
+   Pending Balance, Cashier Desk, Reports, Staff Accounts) and shared modals,
+   forms, tables, badges, and charts adapt cleanly to BOTH Dark & Light themes.
+   ========================================================================== */
+
+/* Panels, Cards & Form Section Blocks */
+.main .panel,
+.main .card,
+.main .stat,
+.main .chart-card {
+  background: var(--cf-surface-primary);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-primary);
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.main .panel-head h2,
+.main .panel-head h3,
+.main .welcome h1,
+.main .stat strong {
+  color: var(--cf-text-primary);
+}
+
+.main .panel-head p,
+.main .welcome p,
+.main .stat-top,
+.main .stat small {
+  color: var(--cf-text-secondary);
+}
+
+.main .form-section-card,
+.main .address-entry-block,
+.main .ops-tile,
+.main .pb-card,
+.main .empty-state-box,
+.main .datechip,
+.main .filter-group {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-primary);
+}
+
+.main .ops-tile:hover {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-border-strong);
+}
+
+/* Form Controls: Inputs, Selects, Textareas, Date Pickers & Searchboxes */
+.main input:not([type="checkbox"]):not([type="radio"]),
+.main select,
+.main textarea,
+.main .searchbox {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-primary);
+}
+
+.main input::placeholder,
+.main textarea::placeholder {
+  color: var(--cf-text-muted);
+}
+
+.main input:focus:not([type="checkbox"]):not([type="radio"]),
+.main select:focus,
+.main textarea:focus,
+.main .searchbox:focus-within {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-border-focus);
+  box-shadow: var(--cf-focus-ring);
+}
+
+.main .searchbox input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.main label {
+  color: var(--cf-text-secondary);
+}
+
+/* Tables Across All Pages (Zero white rows in Dark mode; crisp in Light mode) */
+.main .tablewrap,
+.main .scrollable-table-wrap {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-default);
+}
+
+.main table {
+  background: var(--cf-surface-secondary);
+  color: var(--cf-text-primary);
+}
+
+.main thead th {
+  background: var(--cf-surface-inset);
+  color: var(--cf-text-muted);
+  border-bottom-color: var(--cf-border-default);
+  box-shadow: none;
+}
+
+.main tbody td {
+  background: var(--cf-surface-secondary);
+  color: var(--cf-text-secondary);
+  border-bottom-color: var(--cf-border-subtle);
+}
+
+.main tbody tr:nth-child(even) td {
+  background: var(--cf-surface-zebra);
+}
+
+.main tbody tr:hover td,
+.main tbody tr.clickable-row:hover td,
+.main tbody tr:focus-within td {
+  background: var(--cf-table-hover);
+  color: var(--cf-text-primary);
+}
+
+.main tbody tr.selected-row td {
+  background: var(--cf-table-selected);
+  color: var(--cf-text-primary);
+}
+
+.main tbody td b {
+  color: var(--cf-text-primary);
+}
+
+.main .billno {
+  color: var(--cf-brand-orange);
+}
+
+/* Buttons, Filter Pills & Tabs */
+.main .secondary,
+.main .textbtn,
+.main .action-icon-btn,
+.main .filter-pill-sm,
+.main .tab-btn {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+.main .secondary:hover,
+.main .textbtn:hover,
+.main .action-icon-btn:hover,
+.main .filter-pill-sm:hover,
+.main .tab-btn:hover {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+}
+
+.main .filter-pill-sm.active,
+.main .tab-btn.active {
+  background: var(--cf-brand-orange);
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-text-on-accent);
+}
+
+.main .primary,
+.main .primary-sm {
+  background: var(--cf-brand-orange);
+  color: var(--cf-text-on-accent);
+}
+
+.main .primary:hover,
+.main .primary-sm:hover {
+  background: var(--cf-brand-orange-hover);
+}
+
+/* Modals & Portal Dropdowns */
+.modal-overlay {
+  background: var(--cf-modal-backdrop);
+}
+
+.modal-content {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-strong);
+  color: var(--cf-text-primary);
+  box-shadow: var(--cf-shadow-lg);
+}
+
+.modal-header {
+  background: var(--cf-surface-primary);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.modal-header h2,
+.modal-body b,
+.modal-body h4 {
+  color: var(--cf-text-primary);
+}
+
+.modal-header p,
+.modal-body {
+  color: var(--cf-text-secondary);
+}
+
+.modal-close {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+.modal-close:hover {
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-primary);
+}
+
+.modal-footer {
+  background: var(--cf-surface-primary);
+  border-top: 1px solid var(--cf-border-default);
+}
+
+.modal-content input:not([type="checkbox"]):not([type="radio"]),
+.modal-content select,
+.modal-content textarea {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-primary);
+}
+
+.portal-suggestions,
+.suggestions {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+  box-shadow: var(--cf-shadow-md);
+}
+
+.portal-suggestions button,
+.suggestions button {
+  color: var(--cf-text-primary);
+}
+
+.portal-suggestions button:hover,
+.suggestions button:hover {
+  background: var(--cf-brand-orange-subtle);
+  color: var(--cf-brand-orange);
+}
+
+/* Charts & Visualizations (Reports Page) */
+.main .chart-card h3,
+.main .chart-card h4,
+.main .donut-center strong {
+  color: var(--cf-text-primary);
+}
+
+.main .chart-card p,
+.main .chart-legend,
+.main .bar-label,
+.main .bar-val,
+.main .donut-legend-item {
+  color: var(--cf-chart-text);
+}
+
+.main .bar-track,
+.main .progress-track {
+  background: var(--cf-surface-secondary);
+}
+
+.main .simple-bar-chart {
+  border-color: var(--cf-chart-axis);
+}
+
+.main .chart-grid-line {
+  border-color: var(--cf-chart-grid);
+}
+
+/* Notice / Validation Banners */
+.notice-box {
+  border: 1px solid var(--cf-border-default);
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.notice-box.success {
+  background: var(--cf-success-bg);
+  border-color: var(--cf-success);
+  color: var(--cf-success);
+}
+
+.notice-box.error {
+  background: var(--cf-danger-bg);
+  border-color: var(--cf-danger);
+  color: var(--cf-danger);
+}
+
+.notice-box.info {
+  background: var(--cf-brand-blue-subtle);
+  border-color: var(--cf-brand-blue);
+  color: var(--cf-brand-blue);
+}

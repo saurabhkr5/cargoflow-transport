@@ -7,7 +7,8 @@ import {
   Plus, Eye, ShieldCheck, RefreshCw, X, AlertTriangle, FileText,
   UserCheck, MapPin, Calendar, Clock, Check, Trash2, TrendingUp,
   PieChart as PieIcon, Lightbulb, ChevronRight, ZoomIn, ZoomOut,
-  SlidersHorizontal, ChevronLeft, LogOut, Globe, Menu, Phone, Mail
+  SlidersHorizontal, ChevronLeft, LogOut, Globe, Menu, Phone, Mail,
+  Sun, Moon, Monitor
 } from 'lucide-react';
 import LandingPage from './LandingPage';
 
@@ -361,6 +362,46 @@ export default function App() {
   const [customPayerName, setCustomPayerName] = useState('');
   const [bookingPreviewOpen, setBookingPreviewOpen] = useState(false);
   const [bookingSaving, setBookingSaving] = useState(false);
+
+  // Global Theme State ('dark' | 'light' | 'system'), defaulting to 'dark' (Obsidian Graphite)
+  const [themeMode, setThemeMode] = useState<'dark' | 'light' | 'system'>(() => {
+    try {
+      const saved = localStorage.getItem('cf_theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'dark';
+  });
+
+  useEffect(() => {
+    const applyTheme = (mode: 'dark' | 'light' | 'system') => {
+      const mq = typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+      const resolved = mode === 'system' ? (mq && mq.matches ? 'dark' : 'light') : mode;
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.setAttribute('data-theme-mode', mode);
+      document.documentElement.style.colorScheme = resolved;
+    };
+
+    applyTheme(themeMode);
+    try {
+      localStorage.setItem('cf_theme', themeMode);
+    } catch {
+      // ignore storage errors
+    }
+
+    if (themeMode !== 'system' || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystemChange = () => applyTheme('system');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onSystemChange);
+      return () => mq.removeEventListener('change', onSystemChange);
+    }
+    mq.addListener(onSystemChange);
+    return () => mq.removeListener(onSystemChange);
+  }, [themeMode]);
   const [lastCreatedBill, setLastCreatedBill] = useState<{ bill_number: string; total_amount: number } | null>(null);
 
   // New Booking Dynamic Items & Auto-Calculations (Starts clean, 0 default other charges)
@@ -1220,6 +1261,39 @@ export default function App() {
                 title="Toggle High Density / Fit Screen Mode"
               >
                 {isCompact ? '✓ Compact Fit' : 'Normal'}
+              </button>
+            </div>
+
+            <div className="theme-switcher" role="group" aria-label="Theme mode">
+              <button
+                type="button"
+                className={`theme-btn ${themeMode === 'dark' ? 'active' : ''}`}
+                onClick={() => setThemeMode('dark')}
+                aria-pressed={themeMode === 'dark'}
+                title="Obsidian Graphite (Dark Theme)"
+              >
+                <Moon size={13} />
+                <span className="theme-btn-label">Dark</span>
+              </button>
+              <button
+                type="button"
+                className={`theme-btn ${themeMode === 'light' ? 'active' : ''}`}
+                onClick={() => setThemeMode('light')}
+                aria-pressed={themeMode === 'light'}
+                title="Porcelain Slate (Light Theme)"
+              >
+                <Sun size={13} />
+                <span className="theme-btn-label">Light</span>
+              </button>
+              <button
+                type="button"
+                className={`theme-btn ${themeMode === 'system' ? 'active' : ''}`}
+                onClick={() => setThemeMode('system')}
+                aria-pressed={themeMode === 'system'}
+                title="Match System Theme"
+              >
+                <Monitor size={13} />
+                <span className="theme-btn-label">System</span>
               </button>
             </div>
 

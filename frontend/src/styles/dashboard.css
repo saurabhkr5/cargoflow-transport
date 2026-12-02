@@ -105,7 +105,7 @@
 }
 
 .cf-ov-kpi-card:hover {
-  background: #14161b;
+  background: var(--cf-surface-inset);
   border-color: var(--cf-border-strong);
 }
 
@@ -199,7 +199,7 @@
 }
 
 .cf-ov-pipeline-group {
-  background: #14161b;
+  background: var(--cf-surface-inset);
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-md);
   padding: 10px;
@@ -327,7 +327,7 @@
 
 .cf-ov-filter-pill.active {
   background: var(--cf-brand-orange);
-  color: #111216;
+  color: var(--cf-text-on-accent);
   font-weight: 700;
 }
 
@@ -366,7 +366,7 @@
 }
 
 .cf-overview-page thead th {
-  background: #14161b;
+  background: var(--cf-surface-inset);
   color: var(--cf-text-muted);
   border-bottom: 1px solid var(--cf-border-default);
   box-shadow: none;
@@ -389,18 +389,18 @@
 }
 
 .cf-overview-page tbody tr:nth-child(even) td {
-  background: #15171c;
+  background: var(--cf-surface-zebra);
 }
 
 .cf-overview-page tbody tr:hover td,
 .cf-overview-page tbody tr.clickable-row:hover td,
 .cf-overview-page tbody tr:focus-within td {
-  background: var(--cf-surface-elevated);
+  background: var(--cf-table-hover);
   color: var(--cf-text-primary);
 }
 
 .cf-overview-page tbody tr.selected-row td {
-  background: rgba(242, 140, 40, 0.12);
+  background: var(--cf-table-selected);
   color: var(--cf-text-primary);
 }
 
@@ -479,7 +479,7 @@
 }
 
 .cf-overview-page .action-icon-btn:hover {
-  background: #282c34;
+  background: var(--cf-surface-hover-strong);
   border-color: var(--cf-brand-orange);
   color: var(--cf-brand-orange);
 }

@@ -1,75 +1,105 @@
 /* ============================================================================
-   CARGOFLOW DESIGN SYSTEM — PHASE 1: OBSIDIAN GRAPHITE DESIGN TOKENS
-   Centralized source of truth for colours, gradients, typography, spacing,
-   radii, shadows, transitions, and focus states.
+   CARGOFLOW DESIGN SYSTEM — PHASE 4.5: DUAL-THEME ARCHITECTURE
+   Supports:
+     1. Dark Theme  — Obsidian Graphite ([data-theme="dark"], default)
+     2. Light Theme — Porcelain Slate   ([data-theme="light"])
+   Centralized source of truth for colours, surfaces, borders, typography,
+   spacing, radii, shadows, transitions, focus states, and charts.
    ============================================================================ */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
-:root {
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
   /* --- 1. Background & Surface Hierarchy (Obsidian Graphite) --- */
   --cf-bg-main: #090A0C;
   --cf-bg-sidebar: #070809;
+  --cf-bg-header: #111216;
   --cf-surface-primary: #111216;
   --cf-surface-secondary: #17191E;
   --cf-surface-elevated: #202329;
+  --cf-surface-inset: #14161B;
+  --cf-surface-zebra: #15171C;
   --cf-surface-hover: #1C1F26;
+  --cf-surface-hover-strong: #282C34;
 
-  /* --- 2. Gradient System --- */
+  /* --- 2. Interactive Navigation & Table States --- */
+  --cf-nav-hover-bg: rgba(255, 255, 255, 0.035);
+  --cf-nav-active-bg: rgba(255, 255, 255, 0.055);
+  --cf-table-hover: #202329;
+  --cf-table-selected: rgba(242, 140, 40, 0.12);
+  --cf-modal-backdrop: rgba(4, 5, 7, 0.72);
+
+  /* --- 3. Gradient System --- */
   --cf-bg-gradient: linear-gradient(135deg, #090A0C 0%, #101115 55%, #17181D 100%);
   --cf-panel-gradient: linear-gradient(145deg, #17191E 0%, #111216 100%);
   --cf-glow-orange: radial-gradient(circle at top right, rgba(242, 140, 40, 0.14), transparent 60%);
   --cf-glow-purple: radial-gradient(circle at top left, rgba(145, 102, 245, 0.12), transparent 60%);
 
-  /* --- 3. Border Tokens --- */
+  /* --- 4. Border Tokens --- */
   --cf-border-default: #292C32;
   --cf-border-subtle: #1E2026;
   --cf-border-strong: #383C45;
   --cf-border-focus: #F28C28;
 
-  /* --- 4. Text Hierarchy --- */
+  /* --- 5. Text Hierarchy --- */
   --cf-text-primary: #F1F1F3;
   --cf-text-secondary: #A1A3AB;
   --cf-text-muted: #72757F;
   --cf-text-inverse: #090A0C;
+  --cf-text-on-accent: #111216;
 
-  /* --- 5. Brand & Semantic Accents (Preserving CargoFlow Orange + Blue) --- */
+  /* --- 6. Brand & Semantic Accents (Preserving CargoFlow Orange + Blue) --- */
   --cf-brand-orange: #F28C28;
-  --cf-brand-orange-hover: #FF9C3E;
+  --cf-brand-orange-hover: #F59C42;
   --cf-brand-orange-subtle: rgba(242, 140, 40, 0.14);
+  --cf-brand-orange-dim: rgba(242, 140, 40, 0.14);
 
   --cf-brand-blue: #35A8E5;
   --cf-brand-blue-hover: #4DB8F0;
   --cf-brand-blue-subtle: rgba(53, 168, 229, 0.14);
+  --cf-brand-blue-dim: rgba(53, 168, 229, 0.14);
 
   --cf-success: #29C58A;
   --cf-success-bg: rgba(41, 197, 138, 0.14);
+  --cf-success-dim: rgba(41, 197, 138, 0.14);
 
   --cf-warning: #F2AF48;
   --cf-warning-bg: rgba(242, 175, 72, 0.14);
+  --cf-warning-dim: rgba(242, 175, 72, 0.14);
 
   --cf-danger: #F16C6C;
   --cf-danger-bg: rgba(241, 108, 108, 0.14);
+  --cf-danger-dim: rgba(241, 108, 108, 0.14);
 
   --cf-purple: #9166F5;
   --cf-purple-bg: rgba(145, 102, 245, 0.14);
+  --cf-purple-dim: rgba(145, 102, 245, 0.14);
 
-  /* --- 6. Typography Families & Scale --- */
+  /* --- 7. Charts & Data Visualization --- */
+  --cf-chart-grid: rgba(255, 255, 255, 0.07);
+  --cf-chart-axis: #292C32;
+  --cf-chart-text: #A1A3AB;
+
+  /* --- 8. Typography Families & Scale --- */
   --cf-font-heading: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --cf-font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --cf-font-sans: var(--cf-font-body);
   --cf-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --cf-text-page-title: 1.5rem;      /* 24px */
-  --cf-text-section-heading: 1.125rem;/* 18px */
-  --cf-text-card-title: 0.9375rem;   /* 15px */
-  --cf-text-body: 0.875rem;          /* 14px */
-  --cf-text-label: 0.78125rem;       /* 12.5px */
-  --cf-text-th: 0.75rem;             /* 12px */
-  --cf-text-td: 0.8125rem;           /* 13px */
-  --cf-text-financial: 1.25rem;      /* 20px */
-  --cf-text-desc: 0.8125rem;         /* 13px */
+  --cf-text-page-title: 1.5rem;
+  --cf-text-section-heading: 1.125rem;
+  --cf-text-card-title: 0.9375rem;
+  --cf-text-body: 0.875rem;
+  --cf-text-label: 0.78125rem;
+  --cf-text-th: 0.75rem;
+  --cf-text-td: 0.8125rem;
+  --cf-text-financial: 1.25rem;
+  --cf-text-desc: 0.8125rem;
 
-  /* --- 7. Spacing Scale --- */
+  /* --- 9. Spacing Scale --- */
   --cf-space-1: 4px;
   --cf-space-2: 8px;
   --cf-space-3: 12px;
@@ -80,7 +110,7 @@
   --cf-space-10: 40px;
   --cf-space-12: 48px;
 
-  /* --- 8. Border Radius --- */
+  /* --- 10. Border Radius --- */
   --cf-radius-xs: 4px;
   --cf-radius-sm: 6px;
   --cf-radius-md: 8px;
@@ -88,19 +118,19 @@
   --cf-radius-xl: 16px;
   --cf-radius-pill: 9999px;
 
-  /* --- 9. Shadows & Elevation --- */
+  /* --- 11. Shadows & Elevation --- */
   --cf-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
   --cf-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   --cf-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.65);
   --cf-shadow-orange: 0 6px 20px rgba(242, 140, 40, 0.25);
 
-  /* --- 10. Transitions & Focus States --- */
+  /* --- 12. Transitions & Focus States --- */
   --cf-transition-fast: 140ms cubic-bezier(0.16, 1, 0.3, 1);
   --cf-transition-base: 220ms cubic-bezier(0.16, 1, 0.3, 1);
   --cf-focus-ring: 0 0 0 3px rgba(242, 140, 40, 0.28);
   --cf-focus-ring-blue: 0 0 0 3px rgba(53, 168, 229, 0.28);
 
-  /* --- 11. Legacy Alias Mapping (Ensures Existing Styles Inherit Foundation) --- */
+  /* --- 13. Legacy Alias Mapping (Ensures Existing Styles Inherit Theme) --- */
   --font-heading: var(--cf-font-heading);
   --font-body: var(--cf-font-body);
   --bg-app: var(--cf-bg-main);
@@ -122,4 +152,92 @@
   --warning-bg: var(--cf-warning-bg);
   --danger: var(--cf-danger);
   --danger-bg: var(--cf-danger-bg);
+}
+
+/* ============================================================================
+   LIGHT THEME — PORCELAIN SLATE ([data-theme="light"])
+   Separately designed enterprise light palette with subtle surface hierarchy.
+   ============================================================================ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --cf-bg-main: #F3F4F6;
+  --cf-bg-sidebar: #FFFFFF;
+  --cf-bg-header: #FFFFFF;
+  --cf-surface-primary: #FFFFFF;
+  --cf-surface-secondary: #EAECF0;
+  --cf-surface-elevated: #F8F9FB;
+  --cf-surface-inset: #F8F9FB;
+  --cf-surface-zebra: #F8F9FB;
+  --cf-surface-hover: #EAECF0;
+  --cf-surface-hover-strong: #DFE3EA;
+
+  --cf-nav-hover-bg: rgba(23, 25, 30, 0.045);
+  --cf-nav-active-bg: rgba(217, 119, 22, 0.09);
+  --cf-table-hover: #F1F3F6;
+  --cf-table-selected: rgba(217, 119, 22, 0.11);
+  --cf-modal-backdrop: rgba(17, 18, 22, 0.45);
+
+  --cf-bg-gradient: linear-gradient(135deg, #F3F4F6 0%, #EFF1F4 55%, #EAECF0 100%);
+  --cf-panel-gradient: linear-gradient(145deg, #FFFFFF 0%, #F8F9FB 100%);
+  --cf-glow-orange: radial-gradient(circle at top right, rgba(217, 119, 22, 0.08), transparent 60%);
+  --cf-glow-purple: radial-gradient(circle at top left, rgba(121, 83, 204, 0.07), transparent 60%);
+
+  --cf-border-default: #DDE1E7;
+  --cf-border-subtle: #E7EAEE;
+  --cf-border-strong: #C5CBD4;
+  --cf-border-focus: #D97716;
+
+  --cf-text-primary: #17191E;
+  --cf-text-secondary: #626976;
+  --cf-text-muted: #858C98;
+  --cf-text-inverse: #FFFFFF;
+  --cf-text-on-accent: #FFFFFF;
+
+  --cf-brand-orange: #D97716;
+  --cf-brand-orange-hover: #C2650C;
+  --cf-brand-orange-subtle: rgba(217, 119, 22, 0.11);
+  --cf-brand-orange-dim: rgba(217, 119, 22, 0.11);
+
+  --cf-brand-blue: #2687BD;
+  --cf-brand-blue-hover: #1E72A2;
+  --cf-brand-blue-subtle: rgba(38, 135, 189, 0.11);
+  --cf-brand-blue-dim: rgba(38, 135, 189, 0.11);
+
+  --cf-success: #168A61;
+  --cf-success-bg: rgba(22, 138, 97, 0.11);
+  --cf-success-dim: rgba(22, 138, 97, 0.11);
+
+  --cf-warning: #B7791F;
+  --cf-warning-bg: rgba(183, 121, 31, 0.11);
+  --cf-warning-dim: rgba(183, 121, 31, 0.11);
+
+  --cf-danger: #D14D4D;
+  --cf-danger-bg: rgba(209, 77, 77, 0.11);
+  --cf-danger-dim: rgba(209, 77, 77, 0.11);
+
+  --cf-purple: #7953CC;
+  --cf-purple-bg: rgba(121, 83, 204, 0.11);
+  --cf-purple-dim: rgba(121, 83, 204, 0.11);
+
+  --cf-chart-grid: rgba(23, 25, 30, 0.08);
+  --cf-chart-axis: #DDE1E7;
+  --cf-chart-text: #626976;
+
+  --cf-shadow-sm: 0 1px 3px rgba(23, 25, 30, 0.06);
+  --cf-shadow-md: 0 6px 18px rgba(23, 25, 30, 0.08);
+  --cf-shadow-lg: 0 18px 40px rgba(23, 25, 30, 0.14);
+  --cf-shadow-orange: 0 6px 16px rgba(217, 119, 22, 0.2);
+
+  --cf-focus-ring: 0 0 0 3px rgba(217, 119, 22, 0.22);
+  --cf-focus-ring-blue: 0 0 0 3px rgba(38, 135, 189, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
