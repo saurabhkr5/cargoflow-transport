@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CargoFlow Phase 3 — Overview Dashboard (Transport Operations Command Center)
+   CargoFlow Phase 3 Refinement — Overview Dashboard Command Center
    Strictly scoped to `.cf-overview-page` so no other pages are affected.
    ========================================================================== */
 
@@ -17,8 +17,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--cf-space-4);
-  padding: 2px 2px var(--cf-space-2);
-  border-bottom: 1px solid rgba(41, 44, 50, 0.7);
+  padding: 2px 2px var(--cf-space-3);
+  border-bottom: 1px solid var(--cf-border-default);
 }
 
 .cf-ov-header-left {
@@ -34,7 +34,7 @@
   gap: 7px;
   font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--cf-brand-orange);
 }
@@ -44,7 +44,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--cf-success);
-  box-shadow: 0 0 8px rgba(41, 197, 138, 0.65);
 }
 
 .cf-ov-header h1 {
@@ -84,7 +83,7 @@
   color: var(--cf-brand-orange);
 }
 
-/* 2. Financial & Booking KPI Section
+/* 2. Financial & Booking KPI Section (Uniform Enterprise Graphite Cards)
    ========================================================================== */
 .cf-ov-kpi-grid {
   display: grid;
@@ -93,9 +92,7 @@
 }
 
 .cf-ov-kpi-card {
-  position: relative;
-  overflow: hidden;
-  background: var(--cf-surface-gradient);
+  background: var(--cf-surface-primary);
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-lg);
   padding: 15px 16px 14px;
@@ -103,36 +100,13 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  box-shadow: var(--cf-shadow-sm);
-  transition: border-color var(--cf-transition-fast), transform var(--cf-transition-fast), box-shadow var(--cf-transition-fast);
-}
-
-.cf-ov-kpi-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--cf-border-default);
-  opacity: 0.75;
-}
-
-.cf-ov-kpi-card.kpi-blue::before { background: linear-gradient(90deg, var(--cf-brand-blue), transparent); }
-.cf-ov-kpi-card.kpi-purple::before { background: linear-gradient(90deg, var(--cf-purple), transparent); }
-.cf-ov-kpi-card.kpi-green::before { background: linear-gradient(90deg, var(--cf-success), transparent); }
-.cf-ov-kpi-card.kpi-orange::before { background: linear-gradient(90deg, var(--cf-brand-orange), transparent); }
-
-/* Subtle intentional hierarchy: highlight primary financial / collection KPIs */
-.cf-ov-kpi-card.kpi-orange {
-  background: linear-gradient(145deg, rgba(242, 140, 40, 0.08) 0%, #17191E 35%, #111216 100%);
-  border-color: rgba(242, 140, 40, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast);
 }
 
 .cf-ov-kpi-card:hover {
+  background: #14161b;
   border-color: var(--cf-border-strong);
-  transform: translateY(-1px);
-  box-shadow: var(--cf-shadow-md);
 }
 
 .cf-ov-kpi-top {
@@ -150,42 +124,24 @@
 }
 
 .cf-ov-kpi-icon {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--cf-radius-md);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border: 1px solid transparent;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
 }
 
-.cf-ov-kpi-icon.blue {
-  background: var(--cf-brand-blue-dim);
-  border-color: rgba(53, 168, 229, 0.24);
-  color: var(--cf-brand-blue);
-}
-
-.cf-ov-kpi-icon.purple {
-  background: var(--cf-purple-dim);
-  border-color: rgba(145, 102, 245, 0.24);
-  color: var(--cf-purple);
-}
-
-.cf-ov-kpi-icon.green {
-  background: var(--cf-success-dim);
-  border-color: rgba(41, 197, 138, 0.24);
-  color: var(--cf-success);
-}
-
-.cf-ov-kpi-icon.orange {
-  background: var(--cf-brand-orange-dim);
-  border-color: rgba(242, 140, 40, 0.28);
-  color: var(--cf-brand-orange);
-}
+.cf-ov-kpi-icon.blue { color: var(--cf-brand-blue); }
+.cf-ov-kpi-icon.purple { color: var(--cf-text-secondary); }
+.cf-ov-kpi-icon.green { color: var(--cf-success); }
+.cf-ov-kpi-icon.orange { color: var(--cf-brand-orange); }
 
 .cf-ov-kpi-value {
   font-family: var(--cf-font-sans);
-  font-size: clamp(1.35rem, 1.9vw, 1.65rem);
+  font-size: clamp(1.35rem, 1.85vw, 1.65rem);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.15;
@@ -206,7 +162,7 @@
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-lg);
   padding: 16px 18px;
-  box-shadow: var(--cf-shadow-sm);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   min-width: 0;
 }
 
@@ -243,7 +199,7 @@
 }
 
 .cf-ov-pipeline-group {
-  background: rgba(23, 25, 30, 0.55);
+  background: #14161b;
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-md);
   padding: 10px;
@@ -261,7 +217,8 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cf-text-muted);
-  padding: 0 2px;
+  padding: 0 2px 6px;
+  border-bottom: 1px solid rgba(41, 44, 50, 0.7);
 }
 
 .cf-ov-ops-row-5 {
@@ -277,7 +234,8 @@
   height: 100%;
 }
 
-.cf-ov-tile {
+.cf-ov-tile,
+.cf-ov-tile.tile-finance {
   background: var(--cf-surface-secondary);
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-md);
@@ -289,13 +247,13 @@
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
-  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast), transform var(--cf-transition-fast);
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
 }
 
-.cf-ov-tile:hover {
+.cf-ov-tile:hover,
+.cf-ov-tile.tile-finance:hover {
   background: var(--cf-surface-elevated);
   border-color: var(--cf-border-strong);
-  transform: translateY(-1px);
 }
 
 .cf-ov-tile:focus-visible {
@@ -326,13 +284,10 @@
 }
 
 .cf-ov-tile .text-blue { color: var(--cf-brand-blue); }
-.cf-ov-tile .text-purple { color: var(--cf-purple); }
-.cf-ov-tile .text-orange { color: var(--cf-brand-orange); }
+.cf-ov-tile .text-purple { color: var(--cf-brand-blue); }
+.cf-ov-tile .text-orange { color: var(--cf-warning); }
+.cf-ov-tile.tile-finance .text-orange { color: var(--cf-brand-orange); }
 .cf-ov-tile .text-green { color: var(--cf-success); }
-
-.cf-ov-tile.tile-finance {
-  background: linear-gradient(145deg, #1b1e24 0%, #14161b 100%);
-}
 
 /* 5. Main Command Grid (Recent Bills + Quick Operations)
    ========================================================================== */
@@ -367,7 +322,7 @@
 
 .cf-ov-filter-pill:hover {
   color: var(--cf-text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--cf-surface-elevated);
 }
 
 .cf-ov-filter-pill.active {
@@ -394,17 +349,19 @@
 .cf-ov-see-all:hover {
   border-color: var(--cf-brand-orange);
   color: var(--cf-brand-orange);
-  background: var(--cf-brand-orange-dim);
+  background: var(--cf-surface-elevated);
 }
 
-/* Dark Table Overrides Scoped to Overview */
-.cf-overview-page .tablewrap {
+/* Dark Table Overrides Scoped to Overview (Overrides global style.css `tr:hover td`) */
+.cf-overview-page .tablewrap,
+.cf-overview-page .scrollable-table-wrap {
   background: var(--cf-surface-secondary);
   border: 1px solid var(--cf-border-default);
   border-radius: var(--cf-radius-md);
 }
 
 .cf-overview-page table {
+  background: var(--cf-surface-secondary);
   color: var(--cf-text-primary);
 }
 
@@ -412,6 +369,7 @@
   background: #14161b;
   color: var(--cf-text-muted);
   border-bottom: 1px solid var(--cf-border-default);
+  box-shadow: none;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -419,18 +377,31 @@
 }
 
 .cf-overview-page tbody tr {
-  border-bottom: 1px solid rgba(41, 44, 50, 0.65);
-  transition: background var(--cf-transition-fast);
-}
-
-.cf-overview-page tbody tr:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: transparent;
 }
 
 .cf-overview-page tbody td {
+  background: var(--cf-surface-secondary);
   color: var(--cf-text-secondary);
-  border-bottom-color: rgba(41, 44, 50, 0.65);
+  border-bottom: 1px solid rgba(41, 44, 50, 0.75);
   font-variant-numeric: tabular-nums;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-overview-page tbody tr:nth-child(even) td {
+  background: #15171c;
+}
+
+.cf-overview-page tbody tr:hover td,
+.cf-overview-page tbody tr.clickable-row:hover td,
+.cf-overview-page tbody tr:focus-within td {
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-primary);
+}
+
+.cf-overview-page tbody tr.selected-row td {
+  background: rgba(242, 140, 40, 0.12);
+  color: var(--cf-text-primary);
 }
 
 .cf-overview-page tbody td b {
@@ -470,9 +441,9 @@
 
 .cf-overview-page .pill-status.dispatched,
 .cf-overview-page .pill-status.out-for-delivery {
-  background: var(--cf-purple-dim);
-  color: var(--cf-purple);
-  border-color: rgba(145, 102, 245, 0.25);
+  background: var(--cf-brand-blue-dim);
+  color: var(--cf-brand-blue);
+  border-color: rgba(53, 168, 229, 0.25);
 }
 
 .cf-overview-page .pill-status.delivered {
@@ -508,8 +479,8 @@
 }
 
 .cf-overview-page .action-icon-btn:hover {
-  background: var(--cf-brand-orange-dim);
-  border-color: rgba(242, 140, 40, 0.4);
+  background: #282c34;
+  border-color: var(--cf-brand-orange);
   color: var(--cf-brand-orange);
 }
 
@@ -533,13 +504,12 @@
   color: var(--cf-text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast), transform var(--cf-transition-fast);
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
 }
 
 .cf-ov-quick-btn:hover {
   background: var(--cf-surface-elevated);
-  border-color: rgba(242, 140, 40, 0.42);
-  transform: translateX(2px);
+  border-color: var(--cf-border-strong);
 }
 
 .cf-ov-quick-btn:focus-visible {
@@ -548,38 +518,20 @@
 }
 
 .cf-ov-q-icon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--cf-radius-md);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border: 1px solid transparent;
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
 }
 
-.cf-ov-q-icon.purple {
-  background: var(--cf-purple-dim);
-  border-color: rgba(145, 102, 245, 0.25);
-  color: var(--cf-purple);
-}
-
-.cf-ov-q-icon.blue {
-  background: var(--cf-brand-blue-dim);
-  border-color: rgba(53, 168, 229, 0.25);
-  color: var(--cf-brand-blue);
-}
-
-.cf-ov-q-icon.orange {
-  background: var(--cf-brand-orange-dim);
-  border-color: rgba(242, 140, 40, 0.28);
-  color: var(--cf-brand-orange);
-}
-
-.cf-ov-q-icon.green {
-  background: var(--cf-success-dim);
-  border-color: rgba(41, 197, 138, 0.25);
-  color: var(--cf-success);
-}
+.cf-ov-q-icon.purple { color: var(--cf-brand-orange); }
+.cf-ov-q-icon.blue { color: var(--cf-brand-blue); }
+.cf-ov-q-icon.orange { color: var(--cf-warning); }
+.cf-ov-q-icon.green { color: var(--cf-success); }
 
 .cf-ov-q-text {
   flex: 1;
@@ -603,12 +555,11 @@
 .cf-ov-q-arrow {
   color: var(--cf-text-muted);
   flex-shrink: 0;
-  transition: color var(--cf-transition-fast), transform var(--cf-transition-fast);
+  transition: color var(--cf-transition-fast);
 }
 
 .cf-ov-quick-btn:hover .cf-ov-q-arrow {
   color: var(--cf-brand-orange);
-  transform: translate(1px, -1px);
 }
 
 /* 7. Responsive Breakpoints (Desktop -> Laptop -> Tablet -> Mobile)
