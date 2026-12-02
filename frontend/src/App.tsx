@@ -404,6 +404,15 @@ export default function App() {
     mq.addListener(onSystemChange);
     return () => mq.removeListener(onSystemChange);
   }, [themeMode]);
+
+  const resolvedTheme: 'dark' | 'light' = useMemo(() => {
+    if (themeMode === 'light') return 'light';
+    if (themeMode === 'dark') return 'dark';
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return 'dark';
+  }, [themeMode]);
   const [lastCreatedBill, setLastCreatedBill] = useState<{ bill_number: string; total_amount: number } | null>(null);
 
   // New Booking Dynamic Items & Auto-Calculations (Starts clean, 0 default other charges)
@@ -1158,7 +1167,7 @@ export default function App() {
       <aside className="sidebar" aria-label="Primary Navigation">
         <div className="brand">
           <img
-            src="/cargoflow-logo-sidebar.png"
+            src={resolvedTheme === 'light' ? '/cargoflow-logo.png' : '/cargoflow-logo-sidebar.png'}
             alt="CargoFlow Transport Operations Management"
             className={sidebarCollapsed ? 'brand-logo-mini' : 'brand-logo-img'}
           />

@@ -1,15 +1,19 @@
 /* ==========================================================================
-   CargoFlow Phase 4.5 — Global Theme Bridge for Shared Components & Legacy Pages
-   Ensures all remaining pages (Bill Register, Warehouse, Dispatch, Bill Returns,
-   Pending Balance, Cashier Desk, Reports, Staff Accounts) and shared modals,
-   forms, tables, badges, and charts adapt cleanly to BOTH Dark & Light themes.
+   CargoFlow Phase 4.5+ — Comprehensive Global Theme Bridge
+   Ensures all remaining pages (Warehouse, Dispatch, Bill Returns, Pending
+   Balance, Cashier Desk, Reports, Staff Accounts) and all shared modals,
+   forms, tables, pills, banners, and charts render consistently in BOTH
+   Dark (Obsidian Graphite) and Light (Porcelain Slate) themes.
    ========================================================================== */
 
-/* Panels, Cards & Form Section Blocks */
+/* 1. Panels, Cards, Stat Blocks & Attention Items
+   ========================================================================== */
 .main .panel,
 .main .card,
 .main .stat,
-.main .chart-card {
+.main .chart-card,
+.main .wh-card,
+.main .insights-panel {
   background: var(--cf-surface-primary);
   border-color: var(--cf-border-default);
   color: var(--cf-text-primary);
@@ -19,14 +23,19 @@
 .main .panel-head h2,
 .main .panel-head h3,
 .main .welcome h1,
-.main .stat strong {
+.main .stat strong,
+.main .wh-card strong,
+.main .insights-header h3 {
   color: var(--cf-text-primary);
 }
 
 .main .panel-head p,
 .main .welcome p,
 .main .stat-top,
-.main .stat small {
+.main .stat small,
+.main .wh-card span,
+.main .wh-card small,
+.main .insights-header p {
   color: var(--cf-text-secondary);
 }
 
@@ -36,22 +45,91 @@
 .main .pb-card,
 .main .empty-state-box,
 .main .datechip,
-.main .filter-group {
+.main .filter-group,
+.main .att-item,
+.main .area-row,
+.main .top-areas-box,
+.main .handed-bills-box,
+.main .insight-card,
+.main .pod-info-box,
+.main .customer-profile-panel,
+.main .customer-card {
   background: var(--cf-surface-secondary);
   border-color: var(--cf-border-default);
   color: var(--cf-text-primary);
 }
 
-.main .ops-tile:hover {
+.main .ops-tile:hover,
+.main .area-row.clickable:hover,
+.main .customer-card.clickable:hover {
   background: var(--cf-surface-elevated);
   border-color: var(--cf-border-strong);
 }
 
-/* Form Controls: Inputs, Selects, Textareas, Date Pickers & Searchboxes */
+.main .area-row.active-area,
+.main .customer-card.selected-card {
+  background: var(--cf-table-selected);
+  border-color: var(--cf-brand-orange);
+}
+
+.main .area-row b,
+.main .handed-bills-box b,
+.main .top-areas-box b,
+.main .pod-info-box b,
+.main .pb-card b {
+  color: var(--cf-text-primary);
+}
+
+.main .area-row small,
+.main .pb-card small,
+.main .pod-info-box p {
+  color: var(--cf-text-muted);
+}
+
+/* 2. Icon Badges (`.stat-icon`, `.q-icon`)
+   ========================================================================== */
+.main .stat-icon,
+.main .q-icon {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+}
+
+.main .stat-icon.blue,
+.main .q-icon.blue {
+  background: var(--cf-brand-blue-dim);
+  color: var(--cf-brand-blue);
+  border-color: rgba(53, 168, 229, 0.25);
+}
+
+.main .stat-icon.purple,
+.main .q-icon.purple {
+  background: var(--cf-purple-dim);
+  color: var(--cf-purple);
+  border-color: rgba(145, 102, 245, 0.25);
+}
+
+.main .stat-icon.green,
+.main .q-icon.green {
+  background: var(--cf-success-dim);
+  color: var(--cf-success);
+  border-color: rgba(41, 197, 138, 0.25);
+}
+
+.main .stat-icon.orange,
+.main .q-icon.orange {
+  background: var(--cf-brand-orange-dim);
+  color: var(--cf-brand-orange);
+  border-color: rgba(242, 140, 40, 0.28);
+}
+
+/* 3. Form Controls: Inputs, Selects, Textareas, Date Pickers & Searchboxes
+   ========================================================================== */
 .main input:not([type="checkbox"]):not([type="radio"]),
 .main select,
 .main textarea,
-.main .searchbox {
+.main .searchbox,
+.main .date-filter-input,
+.main .area-filter-select {
   background: var(--cf-surface-secondary);
   border-color: var(--cf-border-default);
   color: var(--cf-text-primary);
@@ -77,11 +155,19 @@
   box-shadow: none !important;
 }
 
-.main label {
+.main .searchbox .clear-btn {
+  background: var(--cf-surface-elevated);
   color: var(--cf-text-secondary);
 }
 
-/* Tables Across All Pages (Zero white rows in Dark mode; crisp in Light mode) */
+.main label,
+.main .filter-label,
+.main .checkbox-inline-label {
+  color: var(--cf-text-secondary);
+}
+
+/* 4. Tables Across All Pages (Zero white rows in Dark mode; crisp in Light mode)
+   ========================================================================== */
 .main .tablewrap,
 .main .scrollable-table-wrap {
   background: var(--cf-surface-secondary);
@@ -122,6 +208,10 @@
   color: var(--cf-text-primary);
 }
 
+.main tbody tr.expanded-dispatch-row td {
+  background: var(--cf-surface-inset);
+}
+
 .main tbody td b {
   color: var(--cf-text-primary);
 }
@@ -130,12 +220,105 @@
   color: var(--cf-brand-orange);
 }
 
-/* Buttons, Filter Pills & Tabs */
+.main .sub-sender,
+.main .empty {
+  color: var(--cf-text-muted);
+}
+
+/* 5. Status Pills, Badges & Chips Globally (In Tables, Cards & Modals)
+   ========================================================================== */
+.main .pill,
+.main .pill-status,
+.main .pill-pod,
+.modal-content .pill,
+.modal-content .pill-status,
+.modal-content .pill-pod {
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.main .pill.paid,
+.main .pill-status.delivered,
+.main .pill-pod.pod-yes,
+.modal-content .pill.paid,
+.modal-content .pill-status.delivered,
+.modal-content .pill-pod.pod-yes {
+  background: var(--cf-success-dim);
+  color: var(--cf-success);
+  border-color: rgba(41, 197, 138, 0.28);
+}
+
+.main .pill.partial,
+.main .pill-status.dispatched,
+.main .pill-status.out-for-delivery,
+.main .pill-pod.pod-no,
+.modal-content .pill.partial,
+.modal-content .pill-status.dispatched,
+.modal-content .pill-pod.pod-no {
+  background: var(--cf-warning-dim);
+  color: var(--cf-warning);
+  border-color: rgba(242, 175, 72, 0.28);
+}
+
+.main .pill.unpaid,
+.modal-content .pill.unpaid {
+  background: var(--cf-danger-dim);
+  color: var(--cf-danger);
+  border-color: rgba(241, 108, 108, 0.28);
+}
+
+.main .pill-status.in-warehouse,
+.modal-content .pill-status.in-warehouse {
+  background: var(--cf-brand-blue-dim);
+  color: var(--cf-brand-blue);
+  border-color: rgba(53, 168, 229, 0.28);
+}
+
+.main .code-pill,
+.main .pkg-chip,
+.main .handed-bill-chip,
+.main .area-rank-tag,
+.main .donut-return-pill,
+.modal-content .code-pill {
+  background: var(--cf-surface-elevated);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+.main .type-badge,
+.main .badge-terms,
+.main .area-tag,
+.modal-content .type-badge {
+  background: var(--cf-brand-blue-dim);
+  border: 1px solid rgba(53, 168, 229, 0.25);
+  color: var(--cf-brand-blue);
+}
+
+/* 6. Rule Banners, Due Banners & Alerts
+   ========================================================================== */
+.main .returns-rule-banner,
+.main .pod-banner,
+.main .payment-due-banner {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-left: 3px solid var(--cf-brand-orange);
+  color: var(--cf-text-secondary);
+}
+
+.main .returns-rule-banner b,
+.main .pod-banner b,
+.main .payment-due-banner strong {
+  color: var(--cf-text-primary);
+}
+
+/* 7. Buttons, Filter Pills & Tabs
+   ========================================================================== */
 .main .secondary,
 .main .textbtn,
 .main .action-icon-btn,
 .main .filter-pill-sm,
-.main .tab-btn {
+.main .tab-btn,
+.main .action-btn-pdf {
   background: var(--cf-surface-secondary);
   border-color: var(--cf-border-default);
   color: var(--cf-text-secondary);
@@ -145,7 +328,8 @@
 .main .textbtn:hover,
 .main .action-icon-btn:hover,
 .main .filter-pill-sm:hover,
-.main .tab-btn:hover {
+.main .tab-btn:hover,
+.main .action-btn-pdf:hover {
   background: var(--cf-surface-elevated);
   border-color: var(--cf-border-strong);
   color: var(--cf-text-primary);
@@ -159,17 +343,32 @@
 }
 
 .main .primary,
-.main .primary-sm {
+.main .primary-sm,
+.main .verify-cash-btn {
   background: var(--cf-brand-orange);
   color: var(--cf-text-on-accent);
 }
 
 .main .primary:hover,
-.main .primary-sm:hover {
+.main .primary-sm:hover,
+.main .verify-cash-btn:hover {
   background: var(--cf-brand-orange-hover);
 }
 
-/* Modals & Portal Dropdowns */
+.main .primary-dark,
+.modal-content .primary-dark {
+  background: var(--cf-surface-elevated);
+  border: 1px solid var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+.main .primary-dark:hover:not(:disabled),
+.modal-content .primary-dark:hover:not(:disabled) {
+  background: var(--cf-brand-orange-dim);
+}
+
+/* 8. Modals & Portal Dropdowns
+   ========================================================================== */
 .modal-overlay {
   background: var(--cf-modal-backdrop);
 }
@@ -221,6 +420,29 @@
   color: var(--cf-text-primary);
 }
 
+.modal-content .bill-detail-grid > div,
+.modal-content .detail-sub-section,
+.modal-content .pod-info-box,
+.modal-content .auto-calc-total-banner {
+  background: var(--cf-surface-secondary);
+  border-color: var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+.modal-content .bill-detail-grid b,
+.modal-content .auto-calc-total-banner strong {
+  color: var(--cf-text-primary);
+}
+
+.modal-content .bill-detail-grid small {
+  color: var(--cf-text-muted);
+}
+
+.modal-content .detail-history-row {
+  border-color: var(--cf-border-subtle);
+  color: var(--cf-text-secondary);
+}
+
 .portal-suggestions,
 .suggestions {
   background: var(--cf-surface-elevated);
@@ -240,10 +462,12 @@
   color: var(--cf-brand-orange);
 }
 
-/* Charts & Visualizations (Reports Page) */
+/* 9. Charts & Visualizations (Reports Page)
+   ========================================================================== */
 .main .chart-card h3,
 .main .chart-card h4,
-.main .donut-center strong {
+.main .donut-center-num,
+.main .donut-legend-item b {
   color: var(--cf-text-primary);
 }
 
@@ -251,13 +475,28 @@
 .main .chart-legend,
 .main .bar-label,
 .main .bar-val,
-.main .donut-legend-item {
+.main .donut-legend-item,
+.main .donut-center-lbl,
+.main .mode-row,
+.main .mode-meta {
   color: var(--cf-chart-text);
 }
 
 .main .bar-track,
 .main .progress-track {
   background: var(--cf-surface-secondary);
+}
+
+.main .progress-fill.cash,
+.main .bar.collected,
+.main .legend-dot.collected {
+  background: var(--cf-success);
+}
+
+.main .progress-fill.online,
+.main .bar.billed,
+.main .legend-dot.billed {
+  background: var(--cf-brand-blue);
 }
 
 .main .simple-bar-chart {
@@ -268,7 +507,8 @@
   border-color: var(--cf-chart-grid);
 }
 
-/* Notice / Validation Banners */
+/* 10. Notice / Validation Banners
+   ========================================================================== */
 .notice-box {
   border: 1px solid var(--cf-border-default);
   box-shadow: var(--cf-shadow-sm);
