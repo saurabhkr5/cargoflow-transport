@@ -47,3 +47,4 @@ Thumbs.db
 # Output PDFs & Temporary Reports
 *.pdf
 scratch/
+*.tsbuildinfo
