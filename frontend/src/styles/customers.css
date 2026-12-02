@@ -1,0 +1,759 @@
+/* ==========================================================================
+   CargoFlow Phase 4 — Customers & Party Management Workspace
+   Strictly scoped to `.cf-customers-page` (and `.cf-dark-suggestions` portal).
+   ========================================================================== */
+
+.cf-customers-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cf-space-4);
+  color: var(--cf-text-primary);
+}
+
+/* 1. Page Header (Consistent with Overview Command Center)
+   ========================================================================== */
+.cf-cust-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cf-space-4);
+  padding: 2px 2px var(--cf-space-3);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-cust-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cf-cust-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cf-brand-orange);
+}
+
+.cf-cust-header h1 {
+  margin: 0;
+  font-family: var(--cf-font-sans);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-header p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--cf-text-secondary);
+}
+
+/* 2. Two-Column Workspace Grid
+   ========================================================================== */
+.cf-cust-grid {
+  display: grid;
+  grid-template-columns: minmax(410px, 1.02fr) minmax(0, 1.18fr);
+  gap: var(--cf-space-4);
+  align-items: start;
+}
+
+.cf-cust-panel {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  min-width: 0;
+}
+
+.cf-cust-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cf-space-3);
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(41, 44, 50, 0.75);
+}
+
+.cf-cust-panel-head h2 {
+  margin: 0;
+  font-family: var(--cf-font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-panel-head p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--cf-text-muted);
+}
+
+/* 3. Duplicate Customer Warning Box
+   ========================================================================== */
+.cf-cust-dup-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--cf-radius-md);
+  background: rgba(242, 175, 72, 0.08);
+  border: 1px solid rgba(242, 175, 72, 0.3);
+  color: var(--cf-warning);
+  font-size: 12px;
+}
+
+.cf-cust-dup-box svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cf-cust-dup-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.cf-cust-dup-chip {
+  background: var(--cf-surface-secondary);
+  border: 1px solid rgba(242, 175, 72, 0.35);
+  color: var(--cf-text-primary);
+  border-radius: var(--cf-radius-sm);
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
+}
+
+.cf-cust-dup-chip:hover {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-warning);
+}
+
+/* 4. Registration Form & Sections
+   ========================================================================== */
+.cf-cust-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cf-cust-section {
+  background: #14161b;
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 14px;
+}
+
+.cf-cust-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cf-cust-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cf-text-secondary);
+}
+
+.cf-cust-formgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 12px;
+}
+
+.cf-cust-formgrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+  min-width: 0;
+}
+
+.cf-cust-formgrid label.wide {
+  grid-column: 1 / -1;
+}
+
+.cf-cust-formgrid input,
+.cf-cust-formgrid select {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 13px;
+  padding: 8px 11px;
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast), box-shadow var(--cf-transition-fast);
+}
+
+.cf-cust-formgrid input::placeholder {
+  color: var(--cf-text-muted);
+}
+
+.cf-cust-formgrid input:hover,
+.cf-cust-formgrid select:hover {
+  border-color: var(--cf-border-strong);
+}
+
+.cf-cust-formgrid input:focus,
+.cf-cust-formgrid select:focus {
+  outline: none;
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+  box-shadow: var(--cf-focus-ring);
+}
+
+.cf-cust-formgrid input:disabled,
+.cf-cust-formgrid select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Address Blocks */
+.cf-cust-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast), color var(--cf-transition-fast);
+}
+
+.cf-cust-add-btn:hover {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+.cf-cust-addr-block {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.cf-cust-addr-block:first-of-type {
+  margin-top: 0;
+}
+
+.cf-cust-addr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(41, 44, 50, 0.7);
+}
+
+.cf-cust-addr-head b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-muted);
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast), color var(--cf-transition-fast);
+}
+
+.cf-cust-del-btn:hover {
+  background: var(--cf-danger-dim);
+  border-color: rgba(241, 108, 108, 0.4);
+  color: var(--cf-danger);
+}
+
+.cf-cust-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.cf-cust-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-brand-orange);
+  color: #111216;
+  font-family: var(--cf-font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), transform var(--cf-transition-fast);
+}
+
+.cf-cust-primary-btn:hover {
+  background: #f59c42;
+}
+
+.cf-cust-primary-btn:active {
+  transform: translateY(1px);
+}
+
+.cf-cust-primary-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--cf-focus-ring);
+}
+
+/* 5. Search Box
+   ========================================================================== */
+.cf-cust-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  height: 38px;
+  margin-bottom: 14px;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast), box-shadow var(--cf-transition-fast);
+}
+
+.cf-cust-search:focus-within {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+  box-shadow: var(--cf-focus-ring);
+}
+
+.cf-cust-search svg {
+  color: var(--cf-text-muted);
+  flex-shrink: 0;
+}
+
+.cf-cust-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.cf-cust-search input::placeholder {
+  color: var(--cf-text-muted);
+}
+
+.cf-cust-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-secondary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cf-cust-clear-btn:hover {
+  background: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+}
+
+/* 6. Selected Customer Profile Inspector
+   ========================================================================== */
+.cf-cust-profile {
+  background: #14161b;
+  border: 1px solid rgba(242, 140, 40, 0.35);
+  border-radius: var(--cf-radius-md);
+  padding: 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-cust-profile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cf-cust-profile-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.cf-cust-profile-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cf-cust-primary-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-brand-orange);
+  color: #111216;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-cust-primary-sm:hover {
+  background: #f59c42;
+}
+
+.cf-cust-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+  cursor: pointer;
+}
+
+.cf-cust-close-btn:hover {
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-cust-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cf-cust-meta-item svg {
+  color: var(--cf-text-muted);
+}
+
+.cf-cust-balance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cf-cust-bal-card {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cf-cust-bal-card small {
+  font-size: 10.5px;
+  color: var(--cf-text-muted);
+}
+
+.cf-cust-bal-card b {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-bal-card b.text-blue { color: var(--cf-brand-blue); }
+.cf-cust-bal-card b.text-orange { color: var(--cf-brand-orange); }
+
+.cf-cust-subbox {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-cust-subbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--cf-brand-orange);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.cf-cust-link-btn:hover {
+  text-decoration: underline;
+}
+
+.cf-cust-inline-addr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.cf-cust-inline-addr input {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-sm);
+  color: var(--cf-text-primary);
+  font-size: 12px;
+  padding: 6px 9px;
+}
+
+.cf-cust-inline-addr input:focus {
+  outline: none;
+  border-color: var(--cf-brand-orange);
+}
+
+.cf-cust-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(41, 44, 50, 0.7);
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-cust-history-row b {
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-history-row em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.cf-cust-history-row em.text-orange { color: var(--cf-brand-orange); }
+.cf-cust-history-row em.text-green { color: var(--cf-success); }
+
+/* 7. Saved Parties Records Directory
+   ========================================================================== */
+.cf-cust-directory {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 680px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.cf-cust-record {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
+}
+
+.cf-cust-record:hover {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-border-strong);
+}
+
+.cf-cust-record.selected {
+  background: rgba(242, 140, 40, 0.09);
+  border-color: rgba(242, 140, 40, 0.45);
+  box-shadow: inset 3px 0 0 var(--cf-brand-orange);
+}
+
+.cf-cust-record-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cf-cust-record-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cf-cust-record-identity b {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--cf-text-primary);
+}
+
+.cf-cust-code-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-muted);
+}
+
+.cf-cust-type-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cf-brand-blue-dim);
+  border: 1px solid rgba(53, 168, 229, 0.24);
+  color: var(--cf-brand-blue);
+  white-space: nowrap;
+}
+
+.cf-cust-addr-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--cf-text-muted);
+}
+
+.cf-cust-addr-line svg {
+  color: var(--cf-brand-orange);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cf-cust-addr-line b {
+  color: var(--cf-text-secondary);
+}
+
+.cf-cust-empty {
+  padding: 28px 18px;
+  text-align: center;
+  background: var(--cf-surface-secondary);
+  border: 1px dashed var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  color: var(--cf-text-muted);
+  font-size: 12.5px;
+}
+
+/* 8. Dark SuggestInput Portal Dropdown (Used by Customers State/District/Place)
+   ========================================================================== */
+.cf-dark-suggestions.portal-suggestions {
+  background: var(--cf-surface-elevated) !important;
+  border: 1px solid var(--cf-border-strong) !important;
+  border-radius: var(--cf-radius-md) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+  padding: 4px !important;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.cf-dark-suggestions.portal-suggestions button {
+  background: transparent !important;
+  color: var(--cf-text-primary) !important;
+  border-radius: var(--cf-radius-sm) !important;
+  padding: 7px 10px !important;
+  font-size: 12.5px !important;
+}
+
+.cf-dark-suggestions.portal-suggestions button:hover {
+  background: rgba(242, 140, 40, 0.14) !important;
+  color: var(--cf-brand-orange) !important;
+}
+
+.cf-dark-suggestions.portal-suggestions button small {
+  color: var(--cf-text-muted) !important;
+}
+
+/* 9. Responsive Breakpoints (Desktop -> Laptop -> Tablet -> Mobile)
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .cf-cust-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-cust-directory {
+    max-height: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cf-cust-panel {
+    padding: 14px;
+  }
+
+  .cf-cust-formgrid,
+  .cf-cust-balance-grid,
+  .cf-cust-inline-addr {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,7 +7,7 @@ import {
   Plus, Eye, ShieldCheck, RefreshCw, X, AlertTriangle, FileText,
   UserCheck, MapPin, Calendar, Clock, Check, Trash2, TrendingUp,
   PieChart as PieIcon, Lightbulb, ChevronRight, ZoomIn, ZoomOut,
-  SlidersHorizontal, ChevronLeft, LogOut, Globe, Menu
+  SlidersHorizontal, ChevronLeft, LogOut, Globe, Menu, Phone, Mail
 } from 'lucide-react';
 import LandingPage from './LandingPage';
 
@@ -1428,367 +1428,422 @@ export default function App() {
 
           {/* Module 2: Customers */}
           {page === 'Customers' && (
-            <div className="page-enter two-column-layout">
-              <section className="panel form-panel">
-                <div className="panel-head">
-                  <div>
-                    <h2>Register Customer / Party</h2>
-                    <p>Mobile and email are optional — an internal Customer ID (CUS-...) is auto-assigned.</p>
-                  </div>
+            <div className="page-enter cf-customers-page">
+              <header className="cf-cust-header">
+                <div className="cf-cust-header-left">
+                  <span className="cf-cust-eyebrow">Party &amp; Records Directory</span>
+                  <h1>Customers &amp; Party Management</h1>
+                  <p>Register transport parties, manage multi-branch delivery addresses, and review account balances.</p>
                 </div>
+              </header>
 
-                {duplicateMatches.length > 0 && (
-                  <div className="dup-warning-box">
-                    <AlertTriangle size={16} />
+              <div className="cf-cust-grid">
+                {/* LEFT: Customer Registration Form */}
+                <section className="cf-cust-panel">
+                  <div className="cf-cust-panel-head">
                     <div>
-                      <b>Possible Duplicate Customer Found:</b>
-                      <div className="dup-list">
-                        {duplicateMatches.map(m => (
-                          <button
-                            type="button"
-                            key={m.id}
-                            className="dup-chip"
-                            onClick={() => selectCustomerProfile(m)}
-                          >
-                            {m.name} ({m.customer_code}) {m.mobile ? `· ${m.mobile}` : ''}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <form className="customer-sections-form" onSubmit={handleCreateCustomer}>
-                  <div className="form-section-card">
-                    <div className="section-caption">1. Basic Party Information</div>
-                    <div className="formgrid">
-                      <label className="wide">
-                        Party / Shop / Business Name *
-                        <input
-                          name="name"
-                          required
-                          value={newCustomerDraft.name}
-                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, name: toTitleCase(e.target.value) })}
-                          placeholder="e.g. Sharma Kirana Store / Balaji Hardware"
-                        />
-                      </label>
-                      <label>
-                        Customer Type
-                        <select name="customer_type">
-                          <option value="Shop">Shop / Retail Store</option>
-                          <option value="Company">Trading Company</option>
-                          <option value="Corporate">Corporate / Factory</option>
-                          <option value="Individual">Individual Person</option>
-                        </select>
-                      </label>
-                      <label>
-                        Credit Limit (₹)
-                        <input name="credit_limit" type="number" defaultValue="50000" min="0" />
-                      </label>
+                      <h2>Register Customer / Party</h2>
+                      <p>Mobile and email are optional — an internal Customer ID (CUS-...) is auto-assigned.</p>
                     </div>
                   </div>
 
-                  <div className="form-section-card">
-                    <div className="section-caption">2. Contact & Tax Details (Optional)</div>
-                    <div className="formgrid">
-                      <label>
-                        Mobile Number (Optional)
-                        <input
-                          name="mobile"
-                          value={newCustomerDraft.mobile}
-                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, mobile: e.target.value })}
-                          placeholder="Optional — leave blank if unavailable"
-                        />
-                      </label>
-                      <label>
-                        Email Address (Optional)
-                        <input
-                          name="email"
-                          type="email"
-                          value={newCustomerDraft.email}
-                          onChange={e => setNewCustomerDraft({ ...newCustomerDraft, email: e.target.value })}
-                          placeholder="Optional"
-                        />
-                      </label>
-                      <label className="wide">
-                        GST Number (Optional)
-                        <input name="gst_number" placeholder="Optional" />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="form-section-card">
-                    <div className="section-caption-row">
-                      <span className="section-caption">3. Saved Addresses ({newCustomerAddresses.length})</span>
-                      <button
-                        type="button"
-                        className="add-item-btn-sm"
-                        onClick={() =>
-                          setNewCustomerAddresses([
-                            ...newCustomerAddresses,
-                            { label: `Branch ${newCustomerAddresses.length + 1}`, address_line: '', state: '', district: '', city: '', area: '', postal_code: '', is_default: false }
-                          ])
-                        }
-                      >
-                        <Plus size={13}/> Add Address
-                      </button>
-                    </div>
-
-                    {newCustomerAddresses.map((addr, idx) => (
-                      <div className="address-entry-block" key={idx}>
-                        <div className="address-entry-head">
-                          <b>Address #{idx + 1}</b>
-                          {newCustomerAddresses.length > 1 && (
+                  {duplicateMatches.length > 0 && (
+                    <div className="cf-cust-dup-box">
+                      <AlertTriangle size={16} />
+                      <div>
+                        <b>Possible Duplicate Customer Found:</b>
+                        <div className="cf-cust-dup-list">
+                          {duplicateMatches.map(m => (
                             <button
                               type="button"
-                              className="delete-item-btn-sm"
-                              onClick={() => setNewCustomerAddresses(newCustomerAddresses.filter((_, i) => i !== idx))}
+                              key={m.id}
+                              className="cf-cust-dup-chip"
+                              onClick={() => selectCustomerProfile(m)}
                             >
-                              <Trash2 size={13}/>
+                              {m.name} ({m.customer_code}) {m.mobile ? `· ${m.mobile}` : ''}
                             </button>
-                          )}
-                        </div>
-                        <div className="formgrid">
-                          <label>
-                            Address Label
-                            <input
-                              value={addr.label}
-                              onChange={e => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], label: e.target.value };
-                                setNewCustomerAddresses(next);
-                              }}
-                              placeholder="Main Shop / Godown"
-                            />
-                          </label>
-                          <label>
-                            State *
-                            <SuggestInput
-                              required
-                              value={addr.state}
-                              onChange={val => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], state: val, district: '', area: '' };
-                                setNewCustomerAddresses(next);
-                              }}
-                              options={Array.from(new Set(locations.map(l => l.state))).map(st => ({ value: st }))}
-                              placeholder="Select or type State (e.g. Bihar)"
-                            />
-                          </label>
-                          <label>
-                            District *
-                            <SuggestInput
-                              required
-                              value={addr.district}
-                              onChange={val => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], district: val, area: '' };
-                                setNewCustomerAddresses(next);
-                              }}
-                              options={Array.from(new Set(
-                                locations
-                                  .filter(l => !addr.state || l.state.toLowerCase() === addr.state.toLowerCase())
-                                  .map(l => l.district)
-                              )).map(dt => ({ value: dt }))}
-                              placeholder={addr.state ? `Select district in ${addr.state}` : 'Select State first or type'}
-                            />
-                          </label>
-                          <label>
-                            Place / Locality *
-                            <SuggestInput
-                              required
-                              value={addr.area}
-                              onChange={val => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], area: val };
-                                setNewCustomerAddresses(next);
-                              }}
-                              options={Array.from(new Set(
-                                locations
-                                  .filter(l =>
-                                    (!addr.state || l.state.toLowerCase() === addr.state.toLowerCase()) &&
-                                    (!addr.district || l.district.toLowerCase() === addr.district.toLowerCase())
-                                  )
-                                  .map(l => l.place)
-                              )).map(pl => ({ value: pl }))}
-                              placeholder={addr.district ? `Places in ${addr.district} (or type new)` : 'Select or type place'}
-                            />
-                          </label>
-                          <label className="wide">
-                            Full Street / Shop Address *
-                            <input
-                              required
-                              value={addr.address_line}
-                              onChange={e => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], address_line: e.target.value };
-                                setNewCustomerAddresses(next);
-                              }}
-                              placeholder="Shop / Building, Street, Landmark"
-                            />
-                          </label>
-                          <label>
-                            Pincode (Optional)
-                            <input
-                              value={addr.postal_code || ''}
-                              onChange={e => {
-                                const next = [...newCustomerAddresses];
-                                next[idx] = { ...next[idx], postal_code: e.target.value };
-                                setNewCustomerAddresses(next);
-                              }}
-                              placeholder="Optional"
-                            />
-                          </label>
+                          ))}
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  )}
 
-                  <div className="form-actions">
-                    <button className="primary" type="submit"><Plus size={15}/> Save Customer</button>
-                  </div>
-                </form>
-              </section>
-
-              <section className="panel">
-                <div className="panel-head">
-                  <div>
-                    <h2>Saved Parties & Customers ({filteredCustomers.length})</h2>
-                    <p>Search by name, mobile, email, or customer ID. Click a customer to view bookings & balance.</p>
-                  </div>
-                </div>
-
-                <div className="searchbox mb-3">
-                  <Search size={15} />
-                  <input
-                    placeholder="Search customer name, mobile, email, or CUS code..."
-                    value={customerFilterQuery}
-                    onChange={e => setCustomerFilterQuery(e.target.value)}
-                  />
-                  {customerFilterQuery && <button className="clear-btn" onClick={() => setCustomerFilterQuery('')}>×</button>}
-                </div>
-
-                {selectedCustomerProfile && (
-                  <div className="customer-profile-panel">
-                    <div className="profile-panel-head">
-                      <div>
-                        <h3>{selectedCustomerProfile.name}</h3>
-                        <span className="code-pill">{selectedCustomerProfile.customer_code}</span>
-                        <span className="type-badge ml-2">{selectedCustomerProfile.customer_type}</span>
+                  <form className="cf-cust-form" onSubmit={handleCreateCustomer}>
+                    <div className="cf-cust-section">
+                      <div className="cf-cust-section-head">
+                        <span className="cf-cust-section-title">1. Basic Party Information</span>
                       </div>
-                      <div className="row-actions">
+                      <div className="cf-cust-formgrid">
+                        <label className="wide">
+                          Party / Shop / Business Name *
+                          <input
+                            name="name"
+                            required
+                            value={newCustomerDraft.name}
+                            onChange={e => setNewCustomerDraft({ ...newCustomerDraft, name: toTitleCase(e.target.value) })}
+                            placeholder="e.g. Sharma Kirana Store / Balaji Hardware"
+                          />
+                        </label>
+                        <label>
+                          Customer Type
+                          <select name="customer_type">
+                            <option value="Shop">Shop / Retail Store</option>
+                            <option value="Company">Trading Company</option>
+                            <option value="Corporate">Corporate / Factory</option>
+                            <option value="Individual">Individual Person</option>
+                          </select>
+                        </label>
+                        <label>
+                          Credit Limit (₹)
+                          <input name="credit_limit" type="number" defaultValue="50000" min="0" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="cf-cust-section">
+                      <div className="cf-cust-section-head">
+                        <span className="cf-cust-section-title">2. Contact &amp; Tax Details (Optional)</span>
+                      </div>
+                      <div className="cf-cust-formgrid">
+                        <label>
+                          Mobile Number (Optional)
+                          <input
+                            name="mobile"
+                            value={newCustomerDraft.mobile}
+                            onChange={e => setNewCustomerDraft({ ...newCustomerDraft, mobile: e.target.value })}
+                            placeholder="Optional — leave blank if unavailable"
+                          />
+                        </label>
+                        <label>
+                          Email Address (Optional)
+                          <input
+                            name="email"
+                            type="email"
+                            value={newCustomerDraft.email}
+                            onChange={e => setNewCustomerDraft({ ...newCustomerDraft, email: e.target.value })}
+                            placeholder="Optional"
+                          />
+                        </label>
+                        <label className="wide">
+                          GST Number (Optional)
+                          <input name="gst_number" placeholder="Optional" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="cf-cust-section">
+                      <div className="cf-cust-section-head">
+                        <span className="cf-cust-section-title">3. Saved Addresses ({newCustomerAddresses.length})</span>
                         <button
                           type="button"
-                          className="primary-sm"
-                          onClick={() => {
-                            setSelectedBookingCustomer(selectedCustomerProfile);
-                            setCustomerSearch(selectedCustomerProfile.name);
-                            setSenderNameInput(selectedCustomerProfile.name);
-                            setSenderMobileInput(selectedCustomerProfile.mobile || '');
-                            setPage('New Booking');
-                          }}
+                          className="cf-cust-add-btn"
+                          onClick={() =>
+                            setNewCustomerAddresses([
+                              ...newCustomerAddresses,
+                              { label: `Branch ${newCustomerAddresses.length + 1}`, address_line: '', state: '', district: '', city: '', area: '', postal_code: '', is_default: false }
+                            ])
+                          }
                         >
-                          <PackagePlus size={13}/> Book Shipment
-                        </button>
-                        <button className="modal-close" onClick={() => setSelectedCustomerProfile(null)}><X size={16}/></button>
-                      </div>
-                    </div>
-                    <div className="profile-meta-row">
-                      <span>📞 {selectedCustomerProfile.mobile || 'No mobile'}</span>
-                      <span>✉️ {selectedCustomerProfile.email || 'No email'}</span>
-                      <span>GST: {selectedCustomerProfile.gst_number || 'Unregistered'}</span>
-                    </div>
-
-                    <div className="profile-balance-grid">
-                      <div className="pb-card">
-                        <small>Previous Bookings</small>
-                        <b>{customerSummaryData?.total_bookings ?? '—'}</b>
-                      </div>
-                      <div className="pb-card">
-                        <small>Total Billed</small>
-                        <b className="text-blue">{customerSummaryData ? money(customerSummaryData.total_billed) : '—'}</b>
-                      </div>
-                      <div className="pb-card">
-                        <small>Outstanding Balance</small>
-                        <b className="text-orange">{customerSummaryData ? money(customerSummaryData.outstanding_balance) : '—'}</b>
-                      </div>
-                    </div>
-
-                    <div className="profile-addresses-box">
-                      <div className="section-caption-row">
-                        <b>Saved Addresses ({selectedCustomerProfile.addresses?.length || 0})</b>
-                        <button type="button" className="link-btn" onClick={() => setAddAddressOpen(!addAddressOpen)}>
-                          {addAddressOpen ? 'Close' : '+ Add Address'}
+                          <Plus size={13} /> Add Address
                         </button>
                       </div>
-                      {addAddressOpen && (
-                        <form className="inline-addr-form" onSubmit={handleAddCustomerAddress}>
-                          <input name="label" placeholder="Label (e.g. Warehouse)" required />
-                          <input name="address_line" placeholder="Full address *" required />
-                          <input name="area" placeholder="Area *" required />
-                          <input name="city" defaultValue="Mumbai" required />
-                          <button type="submit" className="primary-sm">Save</button>
-                        </form>
-                      )}
-                      {(selectedCustomerProfile.addresses || []).map((a, i) => (
-                        <div className="cust-addr" key={i}>
-                          <MapPin size={13}/>
-                          <span><b>{a.label}:</b> {a.address_line}, {a.area}, {a.city}</span>
+
+                      {newCustomerAddresses.map((addr, idx) => (
+                        <div className="cf-cust-addr-block" key={idx}>
+                          <div className="cf-cust-addr-head">
+                            <b>Address #{idx + 1}</b>
+                            {newCustomerAddresses.length > 1 && (
+                              <button
+                                type="button"
+                                className="cf-cust-del-btn"
+                                onClick={() => setNewCustomerAddresses(newCustomerAddresses.filter((_, i) => i !== idx))}
+                                title="Remove Address"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </div>
+                          <div className="cf-cust-formgrid">
+                            <label>
+                              Address Label
+                              <input
+                                value={addr.label}
+                                onChange={e => {
+                                  const next = [...newCustomerAddresses];
+                                  next[idx] = { ...next[idx], label: e.target.value };
+                                  setNewCustomerAddresses(next);
+                                }}
+                                placeholder="Main Shop / Godown"
+                              />
+                            </label>
+                            <label>
+                              State *
+                              <SuggestInput
+                                required
+                                dropdownClassName="cf-dark-suggestions"
+                                value={addr.state}
+                                onChange={val => {
+                                  const next = [...newCustomerAddresses];
+                                  next[idx] = { ...next[idx], state: val, district: '', area: '' };
+                                  setNewCustomerAddresses(next);
+                                }}
+                                options={Array.from(new Set(locations.map(l => l.state))).map(st => ({ value: st }))}
+                                placeholder="Select or type State (e.g. Bihar)"
+                              />
+                            </label>
+                            <label>
+                              District *
+                              <SuggestInput
+                                required
+                                dropdownClassName="cf-dark-suggestions"
+                                value={addr.district}
+                                onChange={val => {
+                                  const next = [...newCustomerAddresses];
+                                  next[idx] = { ...next[idx], district: val, area: '' };
+                                  setNewCustomerAddresses(next);
+                                }}
+                                options={Array.from(new Set(
+                                  locations
+                                    .filter(l => !addr.state || l.state.toLowerCase() === addr.state.toLowerCase())
+                                    .map(l => l.district)
+                                )).map(dt => ({ value: dt }))}
+                                placeholder={addr.state ? `Select district in ${addr.state}` : 'Select State first or type'}
+                              />
+                            </label>
+                            <label>
+                              Place / Locality *
+                              <SuggestInput
+                                required
+                                dropdownClassName="cf-dark-suggestions"
+                                value={addr.area}
+                                onChange={val => {
+                                  const next = [...newCustomerAddresses];
+                                  next[idx] = { ...next[idx], area: val };
+                                  setNewCustomerAddresses(next);
+                                }}
+                                options={Array.from(new Set(
+                                  locations
+                                    .filter(l =>
+                                      (!addr.state || l.state.toLowerCase() === addr.state.toLowerCase()) &&
+                                      (!addr.district || l.district.toLowerCase() === addr.district.toLowerCase())
+                                    )
+                                    .map(l => l.place)
+                                )).map(pl => ({ value: pl }))}
+                                placeholder={addr.district ? `Places in ${addr.district} (or type new)` : 'Select or type place'}
+                              />
+                            </label>
+                            <label className="wide">
+                              Full Street / Shop Address *
+                              <input
+                                required
+                                value={addr.address_line}
+                                onChange={e => {
+                                  const next = [...newCustomerAddresses];
+                                  next[idx] = { ...next[idx], address_line: e.target.value };
+                                  setNewCustomerAddresses(next);
+                                }}
+                                placeholder="Shop / Building, Street, Landmark"
+                              />
+                            </label>
+                            <label>
+                              Pincode (Optional)
+                              <input
+                                value={addr.postal_code || ''}
+                                onChange={e => {
+                                  const next = [...newCustomerAddresses];
+                                  next[idx] = { ...next[idx], postal_code: e.target.value };
+                                  setNewCustomerAddresses(next);
+                                }}
+                                placeholder="Optional"
+                              />
+                            </label>
+                          </div>
                         </div>
                       ))}
                     </div>
 
-                    {customerSummaryData?.recent_bookings?.length > 0 && (
-                      <div className="profile-history-list">
-                        <b>Recent Bookings & Bills</b>
-                        <div className="mini-history-table">
-                          {customerSummaryData.recent_bookings.slice(0, 5).map((bk: any) => (
-                            <div className="mini-history-row" key={bk.bill_number}>
-                              <span><b>{bk.bill_number}</b> · {bk.receiver_name} ({bk.delivery_area})</span>
-                              <span>{money(bk.total_freight)} · <em className={bk.outstanding > 0 ? 'text-orange' : 'text-green'}>{bk.outstanding > 0 ? `Due ${money(bk.outstanding)}` : 'Paid'}</em></span>
-                            </div>
-                          ))}
+                    <div className="cf-cust-form-actions">
+                      <button className="cf-cust-primary-btn" type="submit">
+                        <Plus size={15} /> Save Customer
+                      </button>
+                    </div>
+                  </form>
+                </section>
+
+                {/* RIGHT: Saved Parties & Customers Explorer */}
+                <section className="cf-cust-panel">
+                  <div className="cf-cust-panel-head">
+                    <div>
+                      <h2>Saved Parties &amp; Customers ({filteredCustomers.length})</h2>
+                      <p>Search by name, mobile, email, or customer ID. Click a customer to view bookings &amp; balance.</p>
+                    </div>
+                  </div>
+
+                  <div className="cf-cust-search">
+                    <Search size={15} />
+                    <input
+                      placeholder="Search customer name, mobile, email, or CUS code..."
+                      value={customerFilterQuery}
+                      onChange={e => setCustomerFilterQuery(e.target.value)}
+                    />
+                    {customerFilterQuery && (
+                      <button
+                        type="button"
+                        className="cf-cust-clear-btn"
+                        onClick={() => setCustomerFilterQuery('')}
+                        aria-label="Clear customer search"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+
+                  {selectedCustomerProfile && (
+                    <div className="cf-cust-profile">
+                      <div className="cf-cust-profile-head">
+                        <div className="cf-cust-profile-title">
+                          <h3>{selectedCustomerProfile.name}</h3>
+                          <span className="cf-cust-code-pill">{selectedCustomerProfile.customer_code}</span>
+                          <span className="cf-cust-type-badge">{selectedCustomerProfile.customer_type}</span>
                         </div>
+                        <div className="cf-cust-profile-actions">
+                          <button
+                            type="button"
+                            className="cf-cust-primary-sm"
+                            onClick={() => {
+                              setSelectedBookingCustomer(selectedCustomerProfile);
+                              setCustomerSearch(selectedCustomerProfile.name);
+                              setSenderNameInput(selectedCustomerProfile.name);
+                              setSenderMobileInput(selectedCustomerProfile.mobile || '');
+                              setPage('New Booking');
+                            }}
+                          >
+                            <PackagePlus size={13} /> Book Shipment
+                          </button>
+                          <button
+                            type="button"
+                            className="cf-cust-close-btn"
+                            onClick={() => setSelectedCustomerProfile(null)}
+                            aria-label="Close customer profile"
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="cf-cust-meta-row">
+                        <span className="cf-cust-meta-item">
+                          <Phone size={12} /> {selectedCustomerProfile.mobile || 'No mobile'}
+                        </span>
+                        <span className="cf-cust-meta-item">
+                          <Mail size={12} /> {selectedCustomerProfile.email || 'No email'}
+                        </span>
+                        <span className="cf-cust-meta-item">
+                          <FileText size={12} /> GST: {selectedCustomerProfile.gst_number || 'Unregistered'}
+                        </span>
+                      </div>
+
+                      <div className="cf-cust-balance-grid">
+                        <div className="cf-cust-bal-card">
+                          <small>Previous Bookings</small>
+                          <b>{customerSummaryData?.total_bookings ?? '—'}</b>
+                        </div>
+                        <div className="cf-cust-bal-card">
+                          <small>Total Billed</small>
+                          <b className="text-blue">{customerSummaryData ? money(customerSummaryData.total_billed) : '—'}</b>
+                        </div>
+                        <div className="cf-cust-bal-card">
+                          <small>Outstanding Balance</small>
+                          <b className="text-orange">{customerSummaryData ? money(customerSummaryData.outstanding_balance) : '—'}</b>
+                        </div>
+                      </div>
+
+                      <div className="cf-cust-subbox">
+                        <div className="cf-cust-subbox-head">
+                          <b>Saved Addresses ({selectedCustomerProfile.addresses?.length || 0})</b>
+                          <button type="button" className="cf-cust-link-btn" onClick={() => setAddAddressOpen(!addAddressOpen)}>
+                            {addAddressOpen ? 'Close' : '+ Add Address'}
+                          </button>
+                        </div>
+                        {addAddressOpen && (
+                          <form className="cf-cust-inline-addr" onSubmit={handleAddCustomerAddress}>
+                            <input name="label" placeholder="Label (e.g. Warehouse)" required />
+                            <input name="address_line" placeholder="Full address *" required />
+                            <input name="area" placeholder="Area *" required />
+                            <input name="city" defaultValue="Mumbai" required />
+                            <button type="submit" className="cf-cust-primary-sm">Save</button>
+                          </form>
+                        )}
+                        {(selectedCustomerProfile.addresses || []).map((a, i) => (
+                          <div className="cf-cust-addr-line" key={i}>
+                            <MapPin size={13} />
+                            <span><b>{a.label}:</b> {a.address_line}, {a.area}, {a.city}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {customerSummaryData?.recent_bookings?.length > 0 && (
+                        <div className="cf-cust-subbox">
+                          <div className="cf-cust-subbox-head">
+                            <b>Recent Bookings &amp; Bills</b>
+                          </div>
+                          <div>
+                            {customerSummaryData.recent_bookings.slice(0, 5).map((bk: any) => (
+                              <div className="cf-cust-history-row" key={bk.bill_number}>
+                                <span><b>{bk.bill_number}</b> · {bk.receiver_name} ({bk.delivery_area})</span>
+                                <span>{money(bk.total_freight)} · <em className={bk.outstanding > 0 ? 'text-orange' : 'text-green'}>{bk.outstanding > 0 ? `Due ${money(bk.outstanding)}` : 'Paid'}</em></span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="cf-cust-directory">
+                    {filteredCustomers.length > 0 ? (
+                      filteredCustomers.map(c => (
+                        <div
+                          className={`cf-cust-record ${selectedCustomerProfile?.id === c.id ? 'selected' : ''}`}
+                          key={c.id}
+                          onClick={() => selectCustomerProfile(c)}
+                        >
+                          <div className="cf-cust-record-top">
+                            <div className="cf-cust-record-identity">
+                              <b>{c.name}</b>
+                              <span className="cf-cust-code-pill">{c.customer_code}</span>
+                            </div>
+                            <span className="cf-cust-type-badge">{c.customer_type}</span>
+                          </div>
+                          <div className="cf-cust-meta-row">
+                            <span className="cf-cust-meta-item">
+                              <Phone size={12} /> {c.mobile || 'No phone'}
+                            </span>
+                            {c.email && (
+                              <span className="cf-cust-meta-item">
+                                <Mail size={12} /> {c.email}
+                              </span>
+                            )}
+                            <span className="cf-cust-meta-item">
+                              <FileText size={12} /> GST: {c.gst_number || 'Unregistered'}
+                            </span>
+                          </div>
+                          {c.addresses && c.addresses.length > 0 && (
+                            <div className="cf-cust-addr-line">
+                              <MapPin size={13} />
+                              <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city} {c.addresses.length > 1 ? `(+${c.addresses.length - 1} more)` : ''}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="cf-cust-empty">
+                        No customers found matching "{customerFilterQuery}". Try another search or register a new party on the left.
                       </div>
                     )}
                   </div>
-                )}
-
-                <div className="customer-list scrollable-list">
-                  {filteredCustomers.length > 0 ? (
-                    filteredCustomers.map(c => (
-                      <div
-                        className={`customer-card clickable ${selectedCustomerProfile?.id === c.id ? 'selected-card' : ''}`}
-                        key={c.id}
-                        onClick={() => selectCustomerProfile(c)}
-                      >
-                        <div className="cust-header">
-                          <div>
-                            <b>{c.name}</b>
-                            <span className="code-pill">{c.customer_code}</span>
-                          </div>
-                          <span className="type-badge">{c.customer_type}</span>
-                        </div>
-                        <div className="cust-meta">
-                          <span>📞 {c.mobile || 'No phone'}</span>
-                          {c.email && <span>✉️ {c.email}</span>}
-                          <span>GST: {c.gst_number || 'Unregistered'}</span>
-                        </div>
-                        {c.addresses && c.addresses.length > 0 && (
-                          <div className="cust-addr">
-                            <MapPin size={13}/>
-                            <span>{c.addresses[0].address_line}, {c.addresses[0].area}, {c.addresses[0].city} {c.addresses.length > 1 ? `(+${c.addresses.length - 1} more)` : ''}</span>
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  ) : (
-                    <div className="empty-state-box">
-                      No customers found matching "{customerFilterQuery}". Try another search or register a new party on the left.
-                    </div>
-                  )}
-                </div>
-              </section>
+                </section>
+              </div>
             </div>
           )}
 
@@ -3833,6 +3888,7 @@ function SuggestInput({
   placeholder,
   required = false,
   className = '',
+  dropdownClassName = '',
   name
 }: {
   value: string;
@@ -3842,6 +3898,7 @@ function SuggestInput({
   placeholder?: string;
   required?: boolean;
   className?: string;
+  dropdownClassName?: string;
   name?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -3899,7 +3956,7 @@ function SuggestInput({
       />
       {open && filtered.length > 0 && createPortal(
         <div
-          className="suggestions web-suggestions portal-suggestions"
+          className={`suggestions web-suggestions portal-suggestions ${dropdownClassName}`.trim()}
           style={{
             position: 'fixed',
             top: `${coords.top}px`,
