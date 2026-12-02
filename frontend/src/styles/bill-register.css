@@ -1,0 +1,577 @@
+/* ==========================================================================
+   CargoFlow Phase 6 — Bill Register & Transport Records Workspace
+   Dual-Theme (Obsidian Graphite Dark + Porcelain Slate Light) using --cf-* tokens.
+   Strictly scoped to `.cf-register-page` and `.cf-bill-detail-modal`.
+   ========================================================================== */
+
+.cf-register-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cf-space-4);
+  color: var(--cf-text-primary);
+}
+
+/* 1. Page Header
+   ========================================================================== */
+.cf-reg-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cf-space-4);
+  padding: 2px 2px var(--cf-space-3);
+  border-bottom: 1px solid var(--cf-border-default);
+  flex-wrap: wrap;
+}
+
+.cf-reg-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cf-reg-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cf-brand-orange);
+}
+
+.cf-reg-header h1 {
+  margin: 0;
+  font-family: var(--cf-font-sans);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--cf-text-primary);
+}
+
+.cf-reg-header p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--cf-text-secondary);
+}
+
+.cf-reg-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-brand-orange);
+  color: var(--cf-text-on-accent);
+  font-family: var(--cf-font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-reg-new-btn:hover {
+  background: var(--cf-brand-orange-hover);
+}
+
+/* 2. Compact Summary Strip (Derived from Real Bill Records)
+   ========================================================================== */
+.cf-reg-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cf-space-3);
+}
+
+.cf-reg-metric {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: var(--cf-shadow-sm);
+}
+
+.cf-reg-metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+}
+
+.cf-reg-metric-val {
+  font-family: var(--cf-font-sans);
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-reg-metric-val.text-green { color: var(--cf-success); }
+.cf-reg-metric-val.text-orange { color: var(--cf-brand-orange); }
+.cf-reg-metric-val.text-blue { color: var(--cf-brand-blue); }
+
+.cf-reg-metric-sub {
+  font-size: 11px;
+  color: var(--cf-text-muted);
+}
+
+/* 3. Main Register Panel & Filters Toolbar
+   ========================================================================== */
+.cf-reg-panel {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--cf-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cf-reg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cf-reg-search {
+  flex: 1 1 260px;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast), box-shadow var(--cf-transition-fast);
+}
+
+.cf-reg-search:focus-within {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+  box-shadow: var(--cf-focus-ring);
+}
+
+.cf-reg-search svg {
+  color: var(--cf-text-muted);
+  flex-shrink: 0;
+}
+
+.cf-reg-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--cf-text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.cf-reg-search input::placeholder {
+  color: var(--cf-text-muted);
+}
+
+.cf-reg-clear-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cf-reg-clear-x:hover {
+  background: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+}
+
+.cf-reg-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  flex-wrap: wrap;
+}
+
+.cf-reg-filter-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cf-text-muted);
+  padding: 0 4px;
+}
+
+.cf-reg-date-input {
+  background: var(--cf-surface-primary) !important;
+  border: 1px solid var(--cf-border-default) !important;
+  border-radius: var(--cf-radius-sm) !important;
+  color: var(--cf-text-primary) !important;
+  font-size: 11.5px !important;
+  padding: 4px 7px !important;
+  height: 28px;
+}
+
+.cf-reg-pill {
+  border: 0;
+  background: transparent;
+  color: var(--cf-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), color var(--cf-transition-fast);
+}
+
+.cf-reg-pill:hover {
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-primary);
+}
+
+.cf-reg-pill.active {
+  background: var(--cf-brand-orange);
+  color: var(--cf-text-on-accent);
+  font-weight: 700;
+}
+
+.cf-reg-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--cf-transition-fast), color var(--cf-transition-fast);
+}
+
+.cf-reg-reset-btn:hover {
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+/* 4. Register Table Styling (Dual-Theme Safe, Zero White Rows in Dark)
+   ========================================================================== */
+.cf-register-page .tablewrap,
+.cf-register-page .scrollable-table-wrap {
+  max-height: calc(100vh - 340px);
+  min-height: 260px;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+}
+
+.cf-register-page thead th {
+  background: var(--cf-surface-inset);
+  color: var(--cf-text-muted);
+  border-bottom: 1px solid var(--cf-border-default);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cf-register-page tbody td {
+  background: var(--cf-surface-secondary);
+  color: var(--cf-text-secondary);
+  border-bottom: 1px solid var(--cf-border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-register-page tbody tr:nth-child(even) td {
+  background: var(--cf-surface-zebra);
+}
+
+.cf-register-page tbody tr:hover td,
+.cf-register-page tbody tr:focus-within td {
+  background: var(--cf-table-hover);
+  color: var(--cf-text-primary);
+}
+
+.cf-register-page tbody tr.selected-row td {
+  background: var(--cf-table-selected);
+  color: var(--cf-text-primary);
+}
+
+.cf-register-page .billno {
+  color: var(--cf-brand-orange);
+  font-weight: 700;
+}
+
+.cf-register-page .sub-sender {
+  color: var(--cf-text-muted);
+}
+
+.cf-register-page .text-green { color: var(--cf-success); }
+.cf-register-page .text-orange { color: var(--cf-brand-orange); }
+
+/* Dual-theme Status Pills inside Register Table */
+.cf-register-page .pill-status,
+.cf-register-page .pill-pod,
+.cf-register-page .pill {
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+.cf-register-page .pill-status.in-warehouse {
+  background: var(--cf-brand-blue-dim);
+  color: var(--cf-brand-blue);
+  border-color: rgba(53, 168, 229, 0.25);
+}
+
+.cf-register-page .pill-status.dispatched,
+.cf-register-page .pill-status.out-for-delivery {
+  background: var(--cf-purple-dim);
+  color: var(--cf-purple);
+  border-color: rgba(145, 102, 245, 0.25);
+}
+
+.cf-register-page .pill-status.delivered,
+.cf-register-page .pill-pod.pod-yes,
+.cf-register-page .pill.paid {
+  background: var(--cf-success-dim);
+  color: var(--cf-success);
+  border-color: rgba(41, 197, 138, 0.25);
+}
+
+.cf-register-page .pill-pod.pod-no,
+.cf-register-page .pill.partial {
+  background: var(--cf-warning-dim);
+  color: var(--cf-warning);
+  border-color: rgba(242, 175, 72, 0.25);
+}
+
+.cf-register-page .pill.unpaid {
+  background: var(--cf-danger-dim);
+  color: var(--cf-danger);
+  border-color: rgba(241, 108, 108, 0.25);
+}
+
+.cf-register-page .action-icon-btn {
+  background: var(--cf-surface-elevated);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+.cf-register-page .action-icon-btn:hover {
+  background: var(--cf-surface-hover-strong);
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+/* 5. Pagination Bar
+   ========================================================================== */
+.cf-reg-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--cf-border-subtle);
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-reg-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cf-reg-page-controls select {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-sm);
+  color: var(--cf-text-primary);
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.cf-reg-page-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast);
+}
+
+.cf-reg-page-btn:hover:not(:disabled) {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+}
+
+.cf-reg-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 6. Detailed Bill View Modal (`.cf-bill-detail-modal`)
+   ========================================================================== */
+.cf-bill-detail-modal .cf-bd-top-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cf-bd-stat {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cf-bd-stat small {
+  font-size: 10.5px;
+  color: var(--cf-text-muted);
+}
+
+.cf-bd-stat b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-bd-stat b.text-blue { color: var(--cf-brand-blue); }
+.cf-bd-stat b.text-green { color: var(--cf-success); }
+.cf-bd-stat b.text-orange { color: var(--cf-brand-orange); }
+
+.cf-bd-parties-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: var(--cf-surface-inset);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  margin-bottom: 14px;
+}
+
+.cf-bd-field small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cf-text-muted);
+  margin-bottom: 2px;
+}
+
+.cf-bd-field b {
+  display: block;
+  font-size: 13px;
+  color: var(--cf-text-primary);
+}
+
+.cf-bd-field span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+  margin-top: 2px;
+}
+
+.cf-bd-section {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.cf-bd-section h4 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cf-text-muted);
+}
+
+.cf-bd-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--cf-border-subtle);
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-bd-history-row:first-of-type {
+  border-top: 0;
+}
+
+.cf-bd-pod-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-inset);
+  border: 1px solid var(--cf-border-default);
+}
+
+.cf-bd-pod-box b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--cf-text-primary);
+}
+
+.cf-bd-pod-box p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+}
+
+/* 7. Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1080px) {
+  .cf-reg-summary,
+  .cf-bill-detail-modal .cf-bd-top-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .cf-reg-summary,
+  .cf-bill-detail-modal .cf-bd-top-strip,
+  .cf-bd-parties-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-reg-panel {
+    padding: 13px;
+  }
+}

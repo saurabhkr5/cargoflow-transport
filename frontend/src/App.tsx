@@ -362,6 +362,8 @@ export default function App() {
   const [customPayerName, setCustomPayerName] = useState('');
   const [bookingPreviewOpen, setBookingPreviewOpen] = useState(false);
   const [bookingSaving, setBookingSaving] = useState(false);
+  const [registerPage, setRegisterPage] = useState(1);
+  const [registerPageSize, setRegisterPageSize] = useState(25);
 
   // Global Theme State ('dark' | 'light' | 'system'), defaulting to 'dark' (Obsidian Graphite)
   const [themeMode, setThemeMode] = useState<'dark' | 'light' | 'system'>(() => {
@@ -628,6 +630,28 @@ export default function App() {
       return matchQ && matchDel && matchPay && matchFrom && matchTo;
     });
   }, [bills, query, deliveryFilter, paymentFilter, billDateFrom, billDateTo]);
+
+  useEffect(() => {
+    setRegisterPage(1);
+  }, [query, deliveryFilter, paymentFilter, billDateFrom, billDateTo, registerPageSize]);
+
+  const registerStats = useMemo(() => {
+    let totalFreight = 0;
+    let paidCount = 0;
+    let pendingCount = 0;
+    for (const b of filteredBills) {
+      totalFreight += Number(b.total_freight) || 0;
+      if (b.payment_status === 'Fully Paid') paidCount += 1;
+      else pendingCount += 1;
+    }
+    return { totalFreight, paidCount, pendingCount };
+  }, [filteredBills]);
+
+  const registerTotalPages = Math.max(1, Math.ceil(filteredBills.length / registerPageSize));
+  const paginatedBills = useMemo(() => {
+    const start = (registerPage - 1) * registerPageSize;
+    return filteredBills.slice(start, start + registerPageSize);
+  }, [filteredBills, registerPage, registerPageSize]);
 
   // Open Detailed Bill Modal (fetches full lifecycle, runsheet & audit history)
   const openBillDetail = async (b: Bill) => {
@@ -2409,75 +2433,162 @@ export default function App() {
 
           {/* Module 4: Bill Register */}
           {page === 'Bill Register' && (
-            <section className="panel table-card-panel page-enter">
-              <div className="panel-head compact-head">
-                <div>
-                  <h2>All Transport Bills ({filteredBills.length} of {bills.length})</h2>
+            <div className="page-enter cf-register-page">
+              <header className="cf-reg-header">
+                <div className="cf-reg-header-left">
+                  <span className="cf-reg-eyebrow">Financial Records &amp; Billing Ledger</span>
+                  <h1>Bill Register &amp; Transport Records</h1>
                   <p>Search by bill number, customer, receiver, mobile number, area, or date range.</p>
                 </div>
                 {canEditBookings && (
-                  <button className="primary-sm" onClick={() => navigateTo('New Booking')}>
-                    <Plus size={14}/> New Booking
+                  <button type="button" className="cf-reg-new-btn" onClick={() => navigateTo('New Booking')}>
+                    <Plus size={14} /> New Booking
                   </button>
                 )}
-              </div>
+              </header>
 
-              {/* Filters & Search Toolbar */}
-              <div className="register-toolbar compact-toolbar">
-                <div className="searchbox compact-search">
-                  <Search size={14} />
-                  <input
-                    placeholder="Bill no, customer, receiver, mobile, area..."
-                    value={query}
-                    onChange={e => setQuery(e.target.value)}
-                  />
-                  {query && <button className="clear-btn" onClick={() => setQuery('')}>×</button>}
+              {/* Compact Summary Strip (Derived from existing filtered bill records) */}
+              <section className="cf-reg-summary" aria-label="Bill register summary">
+                <div className="cf-reg-metric">
+                  <span className="cf-reg-metric-label">Total Bills</span>
+                  <strong className="cf-reg-metric-val">{filteredBills.length}</strong>
+                  <small className="cf-reg-metric-sub">of {bills.length} total records</small>
                 </div>
+                <div className="cf-reg-metric">
+                  <span className="cf-reg-metric-label">Total Freight Amount</span>
+                  <strong className="cf-reg-metric-val text-blue">{money(registerStats.totalFreight)}</strong>
+                  <small className="cf-reg-metric-sub">Matching current view</small>
+                </div>
+                <div className="cf-reg-metric">
+                  <span className="cf-reg-metric-label">Paid Bills</span>
+                  <strong className="cf-reg-metric-val text-green">{registerStats.paidCount}</strong>
+                  <small className="cf-reg-metric-sub">Fully settled receipts</small>
+                </div>
+                <div className="cf-reg-metric">
+                  <span className="cf-reg-metric-label">Pending Bills</span>
+                  <strong className="cf-reg-metric-val text-orange">{registerStats.pendingCount}</strong>
+                  <small className="cf-reg-metric-sub">Unpaid &amp; partially paid</small>
+                </div>
+              </section>
 
-                <div className="filter-group">
-                  <span className="filter-label">From:</span>
-                  <input type="date" className="date-filter-input" value={billDateFrom} onChange={e => setBillDateFrom(e.target.value)} />
-                  <span className="filter-label">To:</span>
-                  <input type="date" className="date-filter-input" value={billDateTo} onChange={e => setBillDateTo(e.target.value)} />
-                  {(billDateFrom || billDateTo) && (
-                    <button className="clear-btn" onClick={() => { setBillDateFrom(''); setBillDateTo(''); }} title="Clear dates">×</button>
+              <section className="cf-reg-panel">
+                {/* Search & Filters Toolbar */}
+                <div className="cf-reg-toolbar">
+                  <div className="cf-reg-search">
+                    <Search size={14} />
+                    <input
+                      placeholder="Bill no, customer, receiver, mobile, area..."
+                      value={query}
+                      onChange={e => setQuery(e.target.value)}
+                    />
+                    {query && (
+                      <button type="button" className="cf-reg-clear-x" onClick={() => setQuery('')} aria-label="Clear search">×</button>
+                    )}
+                  </div>
+
+                  <div className="cf-reg-filter-group">
+                    <span className="cf-reg-filter-label">From:</span>
+                    <input type="date" className="cf-reg-date-input" value={billDateFrom} onChange={e => setBillDateFrom(e.target.value)} />
+                    <span className="cf-reg-filter-label">To:</span>
+                    <input type="date" className="cf-reg-date-input" value={billDateTo} onChange={e => setBillDateTo(e.target.value)} />
+                    {(billDateFrom || billDateTo) && (
+                      <button type="button" className="cf-reg-clear-x" onClick={() => { setBillDateFrom(''); setBillDateTo(''); }} title="Clear dates">×</button>
+                    )}
+                  </div>
+
+                  <div className="cf-reg-filter-group">
+                    <span className="cf-reg-filter-label">Delivery:</span>
+                    {['ALL', 'In Warehouse', 'Dispatched', 'Delivered'].map(st => (
+                      <button
+                        type="button"
+                        key={st}
+                        className={`cf-reg-pill ${deliveryFilter === st ? 'active' : ''}`}
+                        onClick={() => setDeliveryFilter(st)}
+                      >
+                        {st === 'In Warehouse' ? 'In Godown' : st === 'ALL' ? 'All' : st}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="cf-reg-filter-group">
+                    <span className="cf-reg-filter-label">Payment:</span>
+                    {['ALL', 'Unpaid', 'Partially Paid', 'Fully Paid'].map(st => (
+                      <button
+                        type="button"
+                        key={st}
+                        className={`cf-reg-pill ${paymentFilter === st ? 'active' : ''}`}
+                        onClick={() => setPaymentFilter(st)}
+                      >
+                        {st === 'Unpaid' ? 'Unpaid' : st === 'Partially Paid' ? 'Partial' : st === 'Fully Paid' ? 'Paid' : 'All'}
+                      </button>
+                    ))}
+                  </div>
+
+                  {(query || billDateFrom || billDateTo || deliveryFilter !== 'ALL' || paymentFilter !== 'ALL') && (
+                    <button
+                      type="button"
+                      className="cf-reg-reset-btn"
+                      onClick={() => {
+                        setQuery('');
+                        setBillDateFrom('');
+                        setBillDateTo('');
+                        setDeliveryFilter('ALL');
+                        setPaymentFilter('ALL');
+                      }}
+                    >
+                      <X size={13} /> Reset
+                    </button>
                   )}
                 </div>
 
-                <div className="filter-group">
-                  <span className="filter-label">Delivery:</span>
-                  {['ALL', 'In Warehouse', 'Dispatched', 'Delivered'].map(st => (
-                    <button
-                      key={st}
-                      className={`filter-pill-sm ${deliveryFilter === st ? 'active' : ''}`}
-                      onClick={() => setDeliveryFilter(st)}
-                    >
-                      {st === 'In Warehouse' ? 'In Godown' : st}
-                    </button>
-                  ))}
-                </div>
+                <BillTable
+                  bills={paginatedBills}
+                  selectedBillId={selectedBill?.id ?? null}
+                  onView={openBillDetail}
+                  onPay={setPaymentModalBill}
+                  onReconcile={setPodModalBill}
+                />
 
-                <div className="filter-group">
-                  <span className="filter-label">Payment:</span>
-                  {['ALL', 'Unpaid', 'Partially Paid', 'Fully Paid'].map(st => (
+                {/* Pagination Controls */}
+                <div className="cf-reg-pagination">
+                  <span>
+                    Showing {filteredBills.length === 0 ? 0 : (registerPage - 1) * registerPageSize + 1}–{Math.min(registerPage * registerPageSize, filteredBills.length)} of {filteredBills.length} bills
+                  </span>
+                  <div className="cf-reg-page-controls">
+                    <label>
+                      Rows:{' '}
+                      <select
+                        value={registerPageSize}
+                        onChange={e => setRegisterPageSize(Number(e.target.value))}
+                        aria-label="Rows per page"
+                      >
+                        <option value={25}>25</option>
+                        <option value={50}>50</option>
+                        <option value={100}>100</option>
+                        <option value={500}>500</option>
+                      </select>
+                    </label>
                     <button
-                      key={st}
-                      className={`filter-pill-sm ${paymentFilter === st ? 'active' : ''}`}
-                      onClick={() => setPaymentFilter(st)}
+                      type="button"
+                      className="cf-reg-page-btn"
+                      disabled={registerPage <= 1}
+                      onClick={() => setRegisterPage(p => Math.max(1, p - 1))}
                     >
-                      {st === 'Unpaid' ? 'Unpaid' : st === 'Partially Paid' ? 'Partial' : st === 'Fully Paid' ? 'Paid' : 'All'}
+                      <ChevronLeft size={14} /> Prev
                     </button>
-                  ))}
+                    <span>Page {registerPage} / {registerTotalPages}</span>
+                    <button
+                      type="button"
+                      className="cf-reg-page-btn"
+                      disabled={registerPage >= registerTotalPages}
+                      onClick={() => setRegisterPage(p => Math.min(registerTotalPages, p + 1))}
+                    >
+                      Next <ChevronRight size={14} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-
-              <BillTable 
-                bills={filteredBills} 
-                onView={openBillDetail} 
-                onPay={setPaymentModalBill} 
-                onReconcile={setPodModalBill} 
-              />
-            </section>
+              </section>
+            </div>
           )}
 
           {/* Module 5: Warehouse / Godown */}
@@ -3416,61 +3527,65 @@ export default function App() {
       {/* --- MODAL 1: Detailed Bill View (Booking, Dispatch, Return, Delivery & Payment History) --- */}
       {selectedBill && (
         <div className="modal-overlay" onClick={() => setSelectedBill(null)}>
-          <div className="modal-content modal-wide" onClick={e => e.stopPropagation()}>
+          <div className="modal-content modal-wide cf-bill-detail-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h2>Bill Details: {selectedBill.bill_number}</h2>
-                <p>Complete lifecycle: Booking, Dispatch, Physical Bill Return, Delivery & Payment History</p>
+                <p>Complete lifecycle: Booking, Dispatch, Physical Bill Return, Delivery &amp; Payment History</p>
               </div>
-              <button className="modal-close" onClick={() => setSelectedBill(null)}><X size={18}/></button>
+              <button className="modal-close" onClick={() => setSelectedBill(null)}><X size={18} /></button>
             </div>
 
             <div className="modal-body">
-              <div className="bill-detail-grid">
-                <div>
-                  <small>Booking Customer</small>
-                  <b>{billDetailData?.customer?.name || selectedBill.booking_party_name || selectedBill.sender}</b>
-                  {billDetailData?.customer?.customer_code && <small className="code-pill">{billDetailData.customer.customer_code}</small>}
-                </div>
-                <div>
-                  <small>Sender (Consignor)</small>
-                  <b>{selectedBill.sender}</b>
-                  {selectedBill.sender_mobile && <small>{selectedBill.sender_mobile}</small>}
-                </div>
-                <div>
-                  <small>Receiver (Consignee)</small>
-                  <b>{selectedBill.receiver}</b>
-                  {selectedBill.receiver_mobile && <small>{selectedBill.receiver_mobile}</small>}
-                </div>
-                <div>
-                  <small>Destination</small>
-                  <b>{selectedBill.area}, {selectedBill.city}</b>
-                  {billDetailData?.booking?.delivery_address && <small>{billDetailData.booking.delivery_address}</small>}
-                </div>
-                <div>
-                  <small>Goods & Packages</small>
-                  <b>{selectedBill.goods_description} ({selectedBill.quantity} Pkgs)</b>
-                </div>
-                <div>
+              <div className="cf-bd-top-strip">
+                <div className="cf-bd-stat">
                   <small>Total Freight</small>
                   <b className="text-blue">{money(selectedBill.total_freight)}</b>
                 </div>
-                <div>
-                  <small>Paid / Outstanding</small>
-                  <b><span className="text-green">{money(selectedBill.paid)}</span> / <span className="text-orange">{money(selectedBill.outstanding)}</span></b>
+                <div className="cf-bd-stat">
+                  <small>Amount Paid</small>
+                  <b className="text-green">{money(selectedBill.paid)}</b>
                 </div>
-                <div>
-                  <small>Payment & Payer</small>
-                  <b>{selectedBill.payment_terms} (Payer: {selectedBill.payer_name})</b>
+                <div className="cf-bd-stat">
+                  <small>Outstanding</small>
+                  <b className="text-orange">{money(selectedBill.outstanding)}</b>
+                </div>
+                <div className="cf-bd-stat">
+                  <small>Payment &amp; Payer</small>
+                  <b>{selectedBill.payment_terms} · {selectedBill.payer_name}</b>
+                </div>
+              </div>
+
+              <div className="cf-bd-parties-grid">
+                <div className="cf-bd-field">
+                  <small>Booking Customer</small>
+                  <b>{billDetailData?.customer?.name || selectedBill.booking_party_name || selectedBill.sender}</b>
+                  {billDetailData?.customer?.customer_code && <span>{billDetailData.customer.customer_code}</span>}
+                </div>
+                <div className="cf-bd-field">
+                  <small>Goods &amp; Packages</small>
+                  <b>{selectedBill.goods_description}</b>
+                  <span>{selectedBill.quantity} Pkgs</span>
+                </div>
+                <div className="cf-bd-field">
+                  <small>Sender (Consignor)</small>
+                  <b>{selectedBill.sender}</b>
+                  {selectedBill.sender_mobile && <span>{selectedBill.sender_mobile}</span>}
+                </div>
+                <div className="cf-bd-field">
+                  <small>Receiver (Consignee)</small>
+                  <b>{selectedBill.receiver}</b>
+                  <span>{selectedBill.receiver_mobile ? `${selectedBill.receiver_mobile} · ` : ''}{selectedBill.area}, {selectedBill.city}</span>
+                  {billDetailData?.booking?.delivery_address && <span>{billDetailData.booking.delivery_address}</span>}
                 </div>
               </div>
 
               {/* Dispatch History */}
               {billDetailData?.runsheet_history && billDetailData.runsheet_history.length > 0 && (
-                <div className="detail-sub-section">
-                  <h4>Dispatch & Driver History</h4>
+                <div className="cf-bd-section">
+                  <h4>Dispatch &amp; Driver History</h4>
                   {billDetailData.runsheet_history.map((rh: any, idx: number) => (
-                    <div className="detail-history-row" key={idx}>
+                    <div className="cf-bd-history-row" key={idx}>
                       <span><b>{rh.runsheet_number}</b> ({rh.date}) · Driver: {rh.driver_name} ({rh.vehicle_number})</span>
                       <span className="pill partial">{rh.delivery_status}</span>
                     </div>
@@ -3480,10 +3595,10 @@ export default function App() {
 
               {/* Payment History */}
               {billDetailData?.payments && billDetailData.payments.length > 0 && (
-                <div className="detail-sub-section">
+                <div className="cf-bd-section">
                   <h4>Payment History</h4>
                   {billDetailData.payments.map((pm: any) => (
-                    <div className="detail-history-row" key={pm.id}>
+                    <div className="cf-bd-history-row" key={pm.id}>
                       <span><b>{money(pm.amount)}</b> via {pm.payment_method} · By {pm.collected_by}</span>
                       <span className={`pill ${pm.cash_verified ? 'paid' : 'partial'}`}>
                         {pm.cash_verified ? 'Verified' : 'Pending Verification'}
@@ -3494,8 +3609,8 @@ export default function App() {
               )}
 
               {/* Physical Bill Return & Delivery Outcome */}
-              <div className="pod-info-box">
-                <ShieldCheck size={18} className={selectedBill.bill_return_status.includes('Returned') ? 'text-green' : 'text-orange'}/>
+              <div className="cf-bd-pod-box">
+                <ShieldCheck size={18} className={selectedBill.bill_return_status.includes('Returned') ? 'text-green' : 'text-orange'} />
                 <div>
                   <b>Delivery: {selectedBill.delivery_status} · Physical Bill: {selectedBill.bill_return_status}</b>
                   <p>{selectedBill.pod_receiver_name ? `Signed by: ${selectedBill.pod_receiver_name} · ` : ''}{selectedBill.pod_remarks || 'Awaiting office return / POD remarks'}</p>
@@ -3510,7 +3625,7 @@ export default function App() {
                 rel="noreferrer"
                 className="primary-sm"
               >
-                <Download size={14}/> Download Bill PDF
+                <Download size={14} /> Download Bill PDF
               </a>
               {selectedBill.outstanding > 0 && (
                 <button
@@ -3520,7 +3635,7 @@ export default function App() {
                     setSelectedBill(null);
                   }}
                 >
-                  <IndianRupee size={14}/> Collect Payment
+                  <IndianRupee size={14} /> Collect Payment
                 </button>
               )}
             </div>
@@ -3920,12 +4035,14 @@ export default function App() {
 // Reusable Bill Table with Date, Sticky Header & Clean Enterprise Spacing
 function BillTable({
   bills,
+  selectedBillId = null,
   onView,
   onPay,
   onReconcile,
   compactHeight = false
 }: {
   bills: Bill[];
+  selectedBillId?: number | null;
   onView: (b: Bill) => void;
   onPay: (b: Bill) => void;
   onReconcile: (b: Bill) => void;
@@ -3953,7 +4070,7 @@ function BillTable({
         <tbody>
           {(Array.isArray(bills) && bills.length > 0) ? (
             bills.map(b => (
-              <tr key={b.id}>
+              <tr key={b.id} className={selectedBillId === b.id ? 'selected-row' : undefined}>
                 <td className="billno" onClick={() => onView(b)} style={{ cursor: 'pointer' }}>
                   {b.bill_number}
                 </td>
