@@ -1246,157 +1246,178 @@ export default function App() {
 
           {/* Module 1: Overview */}
           {page === 'Overview' && (
-            <div className="page-enter">
-              <div className="welcome compact-welcome">
-                <div>
+            <div className="page-enter cf-overview-page">
+              <header className="cf-ov-header">
+                <div className="cf-ov-header-left">
+                  <span className="cf-ov-eyebrow">
+                    <span className="cf-ov-live-dot" aria-hidden="true" />
+                    Operations Command Center
+                  </span>
                   <h1>Transport Operations Dashboard</h1>
                   <p>Live operational overview from bookings, godown staging, dispatches, returns, and cash ledger.</p>
                 </div>
-                <div className="datechip">
-                  <Calendar size={14}/>
-                  {new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
+                <div className="cf-ov-datechip">
+                  <Calendar size={14} />
+                  <span>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
                 </div>
-              </div>
+              </header>
 
-              {/* 4 Clean Summary Cards */}
-              <div className="stats compact-stats">
+              {/* Financial & Booking KPIs */}
+              <section className="cf-ov-kpi-grid" aria-label="Financial and booking KPIs">
                 {statCards.map((c, i) => (
-                  <div className="stat" key={i}>
-                    <div className="stat-top">
-                      <span>{c.title}</span>
-                      <div className={`stat-icon ${c.color}`}><c.icon size={17} /></div>
+                  <div className={`cf-ov-kpi-card kpi-${c.color}`} key={i}>
+                    <div className="cf-ov-kpi-top">
+                      <span className="cf-ov-kpi-title">{c.title}</span>
+                      <div className={`cf-ov-kpi-icon ${c.color}`}><c.icon size={16} /></div>
                     </div>
-                    <strong>{c.value}</strong>
-                    <small>{c.sub}</small>
+                    <strong className="cf-ov-kpi-value">{c.value}</strong>
+                    <small className="cf-ov-kpi-sub">{c.sub}</small>
                   </div>
                 ))}
-              </div>
+              </section>
 
               {/* Operational Summary (7 Live DB Metrics) */}
-              <section className="panel mt-3">
-                <div className="panel-head compact-head">
+              <section className="cf-ov-panel">
+                <div className="cf-ov-panel-head">
                   <div>
                     <h2>Operational Summary</h2>
                     <p>Real-time pipeline across warehouse, dispatch, bill returns, and cashier verification</p>
                   </div>
                 </div>
-                <div className="ops-summary-grid">
-                  <button className="ops-tile" onClick={() => navigateTo('Warehouse')}>
-                    <span className="ops-label">Goods Pending Sorting</span>
-                    <strong className="text-blue">{summary?.in_warehouse_bills ?? 0}</strong>
-                    <small>In godown awaiting sorting</small>
-                  </button>
-                  <button className="ops-tile" onClick={() => navigateTo('Warehouse')}>
-                    <span className="ops-label">Ready for Dispatch</span>
-                    <strong className="text-blue">{summary?.ready_for_dispatch_bills ?? summary?.in_warehouse_bills ?? 0}</strong>
-                    <small>Staged for vehicle loading</small>
-                  </button>
-                  <button className="ops-tile" onClick={() => navigateTo('Dispatch')}>
-                    <span className="ops-label">Active Dispatches</span>
-                    <strong className="text-purple">{summary?.active_dispatches ?? runsheets.filter(r => r.status === 'Dispatched').length}</strong>
-                    <small>Vehicles currently on road</small>
-                  </button>
-                  <button className="ops-tile" onClick={() => navigateTo('Bill Returns')}>
-                    <span className="ops-label">Physical Bills Awaiting Return</span>
-                    <strong className="text-orange">{summary?.unreturned_bills ?? 0}</strong>
-                    <small>Out with drivers</small>
-                  </button>
-                  <button className="ops-tile" onClick={() => navigateTo('Bill Returns')}>
-                    <span className="ops-label">Bills Awaiting Reconciliation</span>
-                    <strong className="text-orange">{summary?.bills_awaiting_reconciliation ?? summary?.unreturned_bills ?? 0}</strong>
-                    <small>Pending office check-in</small>
-                  </button>
-                  <button className="ops-tile" onClick={() => navigateTo('Outstanding')}>
-                    <span className="ops-label">Outstanding Collections</span>
-                    <strong className="text-orange">{money(summary?.outstanding ?? 0)}</strong>
-                    <small>{(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} unpaid/partial bills</small>
-                  </button>
-                  <button className="ops-tile" onClick={() => navigateTo('Collections')}>
-                    <span className="ops-label">Cash Awaiting Verification</span>
-                    <strong className="text-green">{money(summary?.pending_cash_verification ?? 0)}</strong>
-                    <small>{summary?.pending_cash_count ?? 0} driver deposits</small>
-                  </button>
+                <div className="cf-ov-pipeline-layout">
+                  <div className="cf-ov-pipeline-group">
+                    <div className="cf-ov-group-label">
+                      <span>Godown · Dispatch · Physical Returns</span>
+                      <span>5 Live Stages</span>
+                    </div>
+                    <div className="cf-ov-ops-row-5">
+                      <button className="cf-ov-tile" onClick={() => navigateTo('Warehouse')}>
+                        <span className="cf-ov-tile-label">Goods Pending Sorting</span>
+                        <strong className="text-blue">{summary?.in_warehouse_bills ?? 0}</strong>
+                        <small>In godown awaiting sorting</small>
+                      </button>
+                      <button className="cf-ov-tile" onClick={() => navigateTo('Warehouse')}>
+                        <span className="cf-ov-tile-label">Ready for Dispatch</span>
+                        <strong className="text-blue">{summary?.ready_for_dispatch_bills ?? summary?.in_warehouse_bills ?? 0}</strong>
+                        <small>Staged for vehicle loading</small>
+                      </button>
+                      <button className="cf-ov-tile" onClick={() => navigateTo('Dispatch')}>
+                        <span className="cf-ov-tile-label">Active Dispatches</span>
+                        <strong className="text-purple">{summary?.active_dispatches ?? runsheets.filter(r => r.status === 'Dispatched').length}</strong>
+                        <small>Vehicles currently on road</small>
+                      </button>
+                      <button className="cf-ov-tile" onClick={() => navigateTo('Bill Returns')}>
+                        <span className="cf-ov-tile-label">Physical Bills Awaiting Return</span>
+                        <strong className="text-orange">{summary?.unreturned_bills ?? 0}</strong>
+                        <small>Out with drivers</small>
+                      </button>
+                      <button className="cf-ov-tile" onClick={() => navigateTo('Bill Returns')}>
+                        <span className="cf-ov-tile-label">Bills Awaiting Reconciliation</span>
+                        <strong className="text-orange">{summary?.bills_awaiting_reconciliation ?? summary?.unreturned_bills ?? 0}</strong>
+                        <small>Pending office check-in</small>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="cf-ov-pipeline-group">
+                    <div className="cf-ov-group-label">
+                      <span>Receivables &amp; Cash Control</span>
+                      <span>2 Finance Checks</span>
+                    </div>
+                    <div className="cf-ov-ops-row-2">
+                      <button className="cf-ov-tile tile-finance" onClick={() => navigateTo('Outstanding')}>
+                        <span className="cf-ov-tile-label">Outstanding Collections</span>
+                        <strong className="text-orange">{money(summary?.outstanding ?? 0)}</strong>
+                        <small>{(summary?.unpaid_bills ?? 0) + (summary?.partial_bills ?? 0)} unpaid/partial bills</small>
+                      </button>
+                      <button className="cf-ov-tile tile-finance" onClick={() => navigateTo('Collections')}>
+                        <span className="cf-ov-tile-label">Cash Awaiting Verification</span>
+                        <strong className="text-green">{money(summary?.pending_cash_verification ?? 0)}</strong>
+                        <small>{summary?.pending_cash_count ?? 0} driver deposits</small>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </section>
 
-              {/* Grid: Recent Bills with Date Filters & Quick Actions */}
-              <div className="section-grid mt-3">
-                <section className="panel">
-                  <div className="panel-head">
+              {/* Main Command Grid: Recent Bills & Quick Operations */}
+              <div className="cf-ov-main-grid">
+                <section className="cf-ov-panel">
+                  <div className="cf-ov-panel-head">
                     <div>
                       <h2>Recent Bills Generated</h2>
                       <p>Filter recent transport bills by date range</p>
                     </div>
                     <div className="row-actions">
-                      <div className="filter-group">
+                      <div className="cf-ov-filter-group">
                         {([['ALL', 'All'], ['TODAY', 'Today'], ['7D', '7 Days'], ['30D', '30 Days']] as const).map(([k, lbl]) => (
                           <button
                             key={k}
-                            className={`filter-pill-sm ${dashboardDateFilter === k ? 'active' : ''}`}
+                            className={`cf-ov-filter-pill ${dashboardDateFilter === k ? 'active' : ''}`}
                             onClick={() => setDashboardDateFilter(k)}
                           >
                             {lbl}
                           </button>
                         ))}
                       </div>
-                      <button className="textbtn" onClick={() => setPage('Bill Register')}>
+                      <button className="cf-ov-see-all" onClick={() => setPage('Bill Register')}>
                         See all <ArrowUpRight size={14} />
                       </button>
                     </div>
                   </div>
-                  <BillTable 
-                    bills={dashboardRecentBills} 
-                    onView={openBillDetail} 
-                    onPay={setPaymentModalBill} 
-                    onReconcile={setPodModalBill} 
+                  <BillTable
+                    bills={dashboardRecentBills}
+                    onView={openBillDetail}
+                    onPay={setPaymentModalBill}
+                    onReconcile={setPodModalBill}
                     compactHeight={true}
                   />
                 </section>
 
-                <section className="panel quick-panel">
-                  <div className="panel-head">
+                <section className="cf-ov-panel">
+                  <div className="cf-ov-panel-head">
                     <div>
                       <h2>Quick Operations</h2>
                       <p>Daily desk shortcuts</p>
                     </div>
                   </div>
-                  <div className="quick-actions-list">
+                  <div className="cf-ov-quick-list">
                     {canEditBookings && (
-                      <button onClick={() => navigateTo('New Booking')}>
-                        <div className="q-icon purple"><PackagePlus size={16}/></div>
-                        <div className="q-text">
+                      <button className="cf-ov-quick-btn" onClick={() => navigateTo('New Booking')}>
+                        <div className="cf-ov-q-icon purple"><PackagePlus size={16} /></div>
+                        <div className="cf-ov-q-text">
                           <b>Create New Bill (Booking)</b>
                           <small>Multiple goods, auto-calculating total</small>
                         </div>
-                        <ArrowUpRight size={14}/>
+                        <ArrowUpRight size={14} className="cf-ov-q-arrow" />
                       </button>
                     )}
                     {canEditBookings && (
-                      <button onClick={() => navigateTo('Warehouse')}>
-                        <div className="q-icon blue"><Warehouse size={16}/></div>
-                        <div className="q-text">
+                      <button className="cf-ov-quick-btn" onClick={() => navigateTo('Warehouse')}>
+                        <div className="cf-ov-q-icon blue"><Warehouse size={16} /></div>
+                        <div className="cf-ov-q-text">
                           <b>Godown / Loading Staging</b>
-                          <small>Area sorting & loading lists</small>
+                          <small>Area sorting &amp; loading lists</small>
                         </div>
-                        <ArrowUpRight size={14}/>
+                        <ArrowUpRight size={14} className="cf-ov-q-arrow" />
                       </button>
                     )}
-                    <button onClick={() => navigateTo('Bill Returns')}>
-                      <div className="q-icon orange"><ClipboardCheck size={16}/></div>
-                      <div className="q-text">
-                        <b>Bill Returns & Reconciliation</b>
-                        <small>Check in all driver bills & outcomes</small>
+                    <button className="cf-ov-quick-btn" onClick={() => navigateTo('Bill Returns')}>
+                      <div className="cf-ov-q-icon orange"><ClipboardCheck size={16} /></div>
+                      <div className="cf-ov-q-text">
+                        <b>Bill Returns &amp; Reconciliation</b>
+                        <small>Check in all driver bills &amp; outcomes</small>
                       </div>
-                      <ArrowUpRight size={14}/>
+                      <ArrowUpRight size={14} className="cf-ov-q-arrow" />
                     </button>
                     {canCollectCash && (
-                      <button onClick={() => navigateTo('Collections')}>
-                        <div className="q-icon green"><IndianRupee size={16}/></div>
-                        <div className="q-text">
+                      <button className="cf-ov-quick-btn" onClick={() => navigateTo('Collections')}>
+                        <div className="cf-ov-q-icon green"><IndianRupee size={16} /></div>
+                        <div className="cf-ov-q-text">
                           <b>Cashier Deposit Desk</b>
-                          <small>Verify driver cash & print receipts</small>
+                          <small>Verify driver cash &amp; print receipts</small>
                         </div>
-                        <ArrowUpRight size={14}/>
+                        <ArrowUpRight size={14} className="cf-ov-q-arrow" />
                       </button>
                     )}
                   </div>
