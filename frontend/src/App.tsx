@@ -360,6 +360,7 @@ export default function App() {
   const [payerMode, setPayerMode] = useState<'Receiver' | 'Sender' | 'Booking Customer' | 'Custom'>('Receiver');
   const [customPayerName, setCustomPayerName] = useState('');
   const [bookingPreviewOpen, setBookingPreviewOpen] = useState(false);
+  const [bookingSaving, setBookingSaving] = useState(false);
   const [lastCreatedBill, setLastCreatedBill] = useState<{ bill_number: string; total_amount: number } | null>(null);
 
   // New Booking Dynamic Items & Auto-Calculations (Starts clean, 0 default other charges)
@@ -823,6 +824,7 @@ export default function App() {
       payer_name: resolvedPayerName
     };
 
+    setBookingSaving(true);
     try {
       const r = await authFetch(`${API}/bookings`, {
         method: 'POST',
@@ -856,6 +858,8 @@ export default function App() {
       }
     } catch (err: any) {
       showNotice(err.message, 'error');
+    } finally {
+      setBookingSaving(false);
     }
   };
 
@@ -1849,34 +1853,37 @@ export default function App() {
 
           {/* Module 3: New Booking - 4 Clear Sections + Bidirectional Calculation + Preview */}
           {page === 'New Booking' && (
-            <div className="panel no-scroll-booking-panel page-enter">
-              <div className="panel-head compact-head">
-                <div>
-                  <h2>Create New Booking & Transport Bill (LR)</h2>
+            <div className="page-enter cf-booking-page">
+              <header className="cf-bk-header">
+                <div className="cf-bk-header-left">
+                  <span className="cf-bk-eyebrow">Booking Counter &amp; LR Dispatch</span>
+                  <h1>Create New Booking &amp; Transport Bill (LR)</h1>
                   <p>Booking customer, sender, receiver, and payer are tracked separately with automatic goods calculation.</p>
                 </div>
                 {lastCreatedBill && (
-                  <div className="last-bill-banner">
+                  <div className="cf-bk-last-bill">
                     <span>Last Bill: <b>{lastCreatedBill.bill_number}</b> ({money(lastCreatedBill.total_amount)})</span>
                     <a
                       href={`${API}/bills/${lastCreatedBill.bill_number}/pdf`}
                       target="_blank"
                       rel="noreferrer"
-                      className="primary-sm"
+                      className="cf-bk-pdf-link"
                     >
-                      <Download size={14}/> Download PDF
+                      <Download size={13} /> Download PDF
                     </a>
                   </div>
                 )}
-              </div>
+              </header>
 
-              <form onSubmit={handleCreateBooking} className="booking-split-container">
+              <form onSubmit={handleCreateBooking} className="cf-bk-grid">
                 {/* LEFT COLUMN: Booking Customer, Sender & Receiver */}
-                <div className="booking-left-col">
-                  {/* Booking Party & 1. Sender Details */}
-                  <div className="booking-box">
-                    <div className="box-title">1. BOOKING CUSTOMER & SENDER DETAILS</div>
-                    <div className="formgrid tight-grid">
+                <div className="cf-bk-panel">
+                  <div className="cf-bk-section">
+                    <div className="cf-bk-section-title">
+                      <span>1. Booking Customer &amp; Sender Details</span>
+                      <span className="accent-tag">Consignor</span>
+                    </div>
+                    <div className="cf-bk-formgrid">
                       <label className="wide">
                         Booking Customer (Account / Party) *
                         <input
@@ -1890,7 +1897,7 @@ export default function App() {
                           required={!selectedBookingCustomer}
                         />
                         {Array.isArray(customerSuggestions) && customerSuggestions.length > 0 && !selectedBookingCustomer && (
-                          <div className="suggestions">
+                          <div className="cf-bk-suggestions">
                             {customerSuggestions.map(c => (
                               <button
                                 type="button"
@@ -1907,14 +1914,14 @@ export default function App() {
                                   <b>{c.name}</b>
                                   <small>{c.mobile || 'No mobile'} · {c.addresses?.[0]?.area || ''}, {c.addresses?.[0]?.city || ''}</small>
                                 </div>
-                                <span className="code-pill">{c.customer_code}</span>
+                                <span className="cf-bk-code-pill">{c.customer_code}</span>
                               </button>
                             ))}
                           </div>
                         )}
                         {selectedBookingCustomer && (
-                          <div className="selected-customer-pill tight">
-                            <CheckCircle2 size={14} className="text-green" />
+                          <div className="cf-bk-selected-party">
+                            <CheckCircle2 size={14} />
                             <span>Booking Account: <b>{selectedBookingCustomer.name}</b> ({selectedBookingCustomer.customer_code})</span>
                           </div>
                         )}
@@ -1942,26 +1949,30 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 2. Receiver Details */}
-                  <div className="booking-box mt-3">
-                    <div className="box-title">2. RECEIVER DETAILS (Consignee)</div>
-                    <div className="formgrid tight-grid">
+                  <div className="cf-bk-divider" />
+
+                  <div className="cf-bk-section">
+                    <div className="cf-bk-section-title">
+                      <span>2. Receiver Details</span>
+                      <span className="accent-tag">Consignee &amp; Destination</span>
+                    </div>
+                    <div className="cf-bk-formgrid">
                       {selectedBookingCustomer && selectedBookingCustomer.addresses && selectedBookingCustomer.addresses.length > 0 && (
-                        <div className="wide saved-addr-picker">
-                          <div className="addr-mode-toggle">
+                        <div className="cf-bk-addr-picker">
+                          <div className="cf-bk-addr-toggle">
                             <button
                               type="button"
-                              className={`addr-mode-btn ${addressMode === 'saved' ? 'active' : ''}`}
+                              className={`cf-bk-mode-btn ${addressMode === 'saved' ? 'active' : ''}`}
                               onClick={() => {
                                 const defAddr = selectedBookingCustomer.addresses.find(a => a.is_default) || selectedBookingCustomer.addresses[0];
                                 if (defAddr) applySavedAddress(defAddr, selectedBookingCustomer);
                               }}
                             >
-                              <CheckCircle2 size={13}/> Same as Saved Address
+                              <CheckCircle2 size={13} /> Same as Saved Address
                             </button>
                             <button
                               type="button"
-                              className={`addr-mode-btn ${addressMode === 'new' ? 'active' : ''}`}
+                              className={`cf-bk-mode-btn ${addressMode === 'new' ? 'active' : ''}`}
                               onClick={() => {
                                 setAddressMode('new');
                                 setDeliveryAddressInput('');
@@ -1971,19 +1982,19 @@ export default function App() {
                                 setDestinationCityInput('');
                               }}
                             >
-                              <Plus size={13}/> New Delivery Address
+                              <Plus size={13} /> New Delivery Address
                             </button>
                           </div>
                           {addressMode === 'saved' && (
-                            <div className="addr-chips mt-2">
+                            <div className="cf-bk-addr-chips">
                               {selectedBookingCustomer.addresses.map((addr, i) => (
                                 <button
                                   type="button"
                                   key={i}
-                                  className={`addr-chip-btn ${deliveryAddressInput === addr.address_line ? 'active' : ''}`}
+                                  className={`cf-bk-addr-chip ${deliveryAddressInput === addr.address_line ? 'active' : ''}`}
                                   onClick={() => applySavedAddress(addr, selectedBookingCustomer)}
                                 >
-                                  <MapPin size={12}/> {addr.label}: {addr.area}
+                                  <MapPin size={12} /> {addr.label}: {addr.area}
                                 </button>
                               ))}
                             </div>
@@ -2024,6 +2035,7 @@ export default function App() {
                         Delivery State *
                         <SuggestInput
                           required
+                          dropdownClassName="cf-dark-suggestions"
                           value={deliveryStateInput}
                           onChange={val => {
                             setDeliveryStateInput(val);
@@ -2038,6 +2050,7 @@ export default function App() {
                         Delivery District *
                         <SuggestInput
                           required
+                          dropdownClassName="cf-dark-suggestions"
                           value={deliveryDistrictInput}
                           onChange={val => {
                             setDeliveryDistrictInput(val);
@@ -2056,6 +2069,7 @@ export default function App() {
                         <SuggestInput
                           name="delivery_area"
                           required
+                          dropdownClassName="cf-dark-suggestions"
                           value={deliveryAreaInput}
                           onChange={val => setDeliveryAreaInput(val)}
                           options={Array.from(new Set(
@@ -2074,136 +2088,135 @@ export default function App() {
                 </div>
 
                 {/* RIGHT COLUMN: 3. Goods & Parcels + 4. Freight & Payment */}
-                <div className="booking-right-col">
-                  <div className="booking-box">
-                    <div className="box-title">3. GOODS & PARCELS (Qty × Rate = Amount)</div>
-                    
-                    <div className="multi-goods-box tight-goods-box">
-                      <div className="goods-table-header">
-                        <span style={{ width: '32%' }}>Item / Good Name</span>
-                        <span style={{ width: '18%' }}>Packing</span>
-                        <span style={{ width: '12%' }}>Qty</span>
-                        <span style={{ width: '16%' }}>Rate (₹)</span>
-                        <span style={{ width: '16%' }}>Amount (₹)</span>
-                        <span style={{ width: '6%' }}></span>
-                      </div>
+                <div className="cf-bk-panel">
+                  <div className="cf-bk-section">
+                    <div className="cf-bk-section-title">
+                      <span>3. Goods &amp; Parcels</span>
+                      <span className="accent-tag">Qty × Rate = Amount</span>
+                    </div>
 
-                      <div className="goods-items-scrollable">
-                        {bookingItems.map((item, idx) => (
-                          <div className="goods-row-item tight" key={idx}>
-                            <div style={{ width: '32%' }}>
-                              <SuggestInput
-                                required
-                                className="table-input"
-                                value={item.goods_name}
-                                onChange={val => updateItemRow(idx, 'goods_name', toTitleCase(val))}
-                                onSelect={opt => {
-                                  const catalog = Array.isArray(goodsCatalog) ? goodsCatalog : [];
-                                  const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === opt.value.toLowerCase());
-                                  if (matched) {
-                                    const updated = [...bookingItems];
-                                    const q = updated[idx].quantity || 1;
-                                    const r = Number(matched.default_rate) || 0;
-                                    updated[idx] = {
-                                      ...updated[idx],
-                                      goods_name: matched.item_name,
-                                      package_type: matched.package_type,
-                                      item_rate: r,
-                                      total_amount: r > 0 ? Math.round(q * r * 100) / 100 : updated[idx].total_amount
-                                    };
-                                    setBookingItems(updated);
-                                  }
-                                }}
-                                options={(Array.isArray(goodsCatalog) ? goodsCatalog : []).map(g => ({
-                                  value: g.item_name,
-                                  meta: `${g.package_type} · ₹${g.default_rate}`
-                                }))}
-                                placeholder="Type good or select..."
-                              />
-                            </div>
-
-                            <div style={{ width: '18%' }}>
-                              <SuggestInput
-                                required
-                                className="table-input"
-                                value={item.package_type}
-                                onChange={val => updateItemRow(idx, 'package_type', toTitleCase(val))}
-                                options={Array.from(
-                                  new Set([
-                                    ...savedPackings,
-                                    ...(Array.isArray(goodsCatalog) ? goodsCatalog.map(g => g.package_type).filter(Boolean) : [])
-                                  ])
-                                ).map(p => ({ value: p }))}
-                                placeholder="Type or select..."
-                              />
-                            </div>
-
-                            <div style={{ width: '12%' }}>
-                              <input
-                                type="number"
-                                min="1"
-                                step="1"
-                                value={item.quantity}
-                                onChange={e => updateItemRow(idx, 'quantity', e.target.value)}
-                                className="table-input"
-                                required
-                              />
-                            </div>
-
-                            <div style={{ width: '16%' }}>
-                              <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={item.item_rate}
-                                onChange={e => updateItemRow(idx, 'item_rate', e.target.value)}
-                                className="table-input"
-                                placeholder="Rate"
-                              />
-                            </div>
-
-                            <div style={{ width: '16%' }}>
-                              <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={item.total_amount}
-                                onChange={e => updateItemRow(idx, 'total_amount', e.target.value)}
-                                className="table-input"
-                                required
-                              />
-                            </div>
-
-                            <div style={{ width: '6%', display: 'flex', justifyContent: 'center' }}>
-                              <button
-                                type="button"
-                                className="delete-item-btn-sm"
-                                onClick={() => removeItemRow(idx)}
-                                title="Remove"
-                              >
-                                <Trash2 size={13}/>
-                              </button>
-                            </div>
+                    <div className="cf-bk-goods-wrap">
+                      <div className="cf-bk-goods-scroll">
+                        <div className="cf-bk-goods-table">
+                          <div className="cf-bk-goods-head">
+                            <span>Item / Good Name</span>
+                            <span>Packing</span>
+                            <span className="num">Qty</span>
+                            <span className="num">Rate (₹)</span>
+                            <span className="num">Amount (₹)</span>
+                            <span></span>
                           </div>
-                        ))}
+
+                          <div className="cf-bk-goods-rows">
+                            {bookingItems.map((item, idx) => (
+                              <div className="cf-bk-goods-row" key={idx}>
+                                <SuggestInput
+                                  required
+                                  dropdownClassName="cf-dark-suggestions"
+                                  value={item.goods_name}
+                                  onChange={val => updateItemRow(idx, 'goods_name', toTitleCase(val))}
+                                  onSelect={opt => {
+                                    const catalog = Array.isArray(goodsCatalog) ? goodsCatalog : [];
+                                    const matched = catalog.find(g => g.item_name && g.item_name.toLowerCase() === opt.value.toLowerCase());
+                                    if (matched) {
+                                      const updated = [...bookingItems];
+                                      const q = updated[idx].quantity || 1;
+                                      const r = Number(matched.default_rate) || 0;
+                                      updated[idx] = {
+                                        ...updated[idx],
+                                        goods_name: matched.item_name,
+                                        package_type: matched.package_type,
+                                        item_rate: r,
+                                        total_amount: r > 0 ? Math.round(q * r * 100) / 100 : updated[idx].total_amount
+                                      };
+                                      setBookingItems(updated);
+                                    }
+                                  }}
+                                  options={(Array.isArray(goodsCatalog) ? goodsCatalog : []).map(g => ({
+                                    value: g.item_name,
+                                    meta: `${g.package_type} · ₹${g.default_rate}`
+                                  }))}
+                                  placeholder="Type good or select..."
+                                />
+
+                                <SuggestInput
+                                  required
+                                  dropdownClassName="cf-dark-suggestions"
+                                  value={item.package_type}
+                                  onChange={val => updateItemRow(idx, 'package_type', toTitleCase(val))}
+                                  options={Array.from(
+                                    new Set([
+                                      ...savedPackings,
+                                      ...(Array.isArray(goodsCatalog) ? goodsCatalog.map(g => g.package_type).filter(Boolean) : [])
+                                    ])
+                                  ).map(p => ({ value: p }))}
+                                  placeholder="Type or select..."
+                                />
+
+                                <input
+                                  type="number"
+                                  min="1"
+                                  step="1"
+                                  value={item.quantity}
+                                  onChange={e => updateItemRow(idx, 'quantity', e.target.value)}
+                                  className="num"
+                                  required
+                                />
+
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={item.item_rate}
+                                  onChange={e => updateItemRow(idx, 'item_rate', e.target.value)}
+                                  className="num"
+                                  placeholder="Rate"
+                                />
+
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={item.total_amount}
+                                  onChange={e => updateItemRow(idx, 'total_amount', e.target.value)}
+                                  className="num"
+                                  required
+                                />
+
+                                <button
+                                  type="button"
+                                  className="cf-bk-row-del"
+                                  onClick={() => removeItemRow(idx)}
+                                  title="Remove Goods Item"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="add-goods-row-bar tight">
-                        <button type="button" className="add-item-btn-sm" onClick={addItemRow}>
-                          <Plus size={13}/> Add Another Good
+                      <div className="cf-bk-goods-footer">
+                        <button type="button" className="cf-bk-add-row-btn" onClick={addItemRow}>
+                          <Plus size={13} /> Add Another Good
                         </button>
-                        <span className="items-summary-text-sm">
+                        <span className="cf-bk-subtotal">
                           <b>{totalPackagesCount}</b> Pkgs | Subtotal: <b>{money(itemsSubtotal)}</b>
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* 4. Freight & Payment Details */}
-                  <div className="booking-box mt-3">
-                    <div className="box-title">4. FREIGHT & PAYMENT DETAILS</div>
-                    
-                    <div className="formgrid tight-grid">
+                  <div className="cf-bk-divider" />
+
+                  <div className="cf-bk-section">
+                    <div className="cf-bk-section-title">
+                      <span>4. Freight &amp; Payment Details</span>
+                      <span className="accent-tag">Charges &amp; Settlement</span>
+                    </div>
+
+                    <div className="cf-bk-formgrid cols-3">
                       <label>
                         Weight in KG (Optional)
                         <input
@@ -2235,7 +2248,9 @@ export default function App() {
                           onChange={e => setDeliveryFee(Number(e.target.value) || 0)}
                         />
                       </label>
+                    </div>
 
+                    <div className="cf-bk-formgrid">
                       <label>
                         Payment Terms *
                         <select
@@ -2265,7 +2280,7 @@ export default function App() {
                       </label>
 
                       {payerMode === 'Custom' && (
-                        <label>
+                        <label className="wide">
                           Custom Payer Name *
                           <input
                             value={customPayerName}
@@ -2277,40 +2292,40 @@ export default function App() {
                       )}
                     </div>
 
-                    <div className="auto-calc-total-banner">
-                      <div>
-                        <span>GRAND TOTAL BILL AMOUNT:</span>
+                    <div className="cf-bk-total-bar">
+                      <div className="cf-bk-total-top">
+                        <span>Grand Total Bill Amount</span>
                         <strong>{money(grandTotalAmount)}</strong>
                       </div>
                       <small>{money(itemsSubtotal)} goods + {money(loadingCharge)} labour + {money(deliveryFee)} delivery · Payer: <b>{resolvedPayerName}</b></small>
                     </div>
 
-                    <div className="booking-action-bar">
+                    <div className="cf-bk-actions">
                       <button
                         type="button"
-                        className="secondary"
+                        className="cf-bk-btn-secondary"
                         onClick={() => setBookingPreviewOpen(true)}
                       >
-                        <Eye size={15}/> Preview Bill
+                        <Eye size={15} /> Preview Bill
                       </button>
                       <button
-                        className="primary"
+                        className="cf-bk-btn-primary"
                         type="submit"
-                        disabled={!selectedBookingCustomer}
+                        disabled={!selectedBookingCustomer || bookingSaving}
                       >
-                        <PackagePlus size={15}/> Save Booking
+                        <PackagePlus size={15} /> {bookingSaving ? 'Saving...' : 'Save Booking'}
                       </button>
                       <button
                         type="button"
-                        className="primary-dark"
-                        disabled={!selectedBookingCustomer}
+                        className="cf-bk-btn-print"
+                        disabled={!selectedBookingCustomer || bookingSaving}
                         onClick={() => submitBookingAction('print')}
                       >
-                        <FileText size={15}/> Save & Print Bill
+                        <FileText size={15} /> {bookingSaving ? 'Generating PDF...' : 'Save & Print Bill'}
                       </button>
                     </div>
                     {!selectedBookingCustomer && (
-                      <small className="warn-text text-center">Please search & select a Booking Customer in step 1</small>
+                      <small className="cf-bk-warn-hint">Please search &amp; select a Booking Customer in step 1</small>
                     )}
                   </div>
                 </div>
@@ -3681,45 +3696,102 @@ export default function App() {
       {/* --- MODAL 5: Booking Preview Before Saving --- */}
       {bookingPreviewOpen && (
         <div className="modal-overlay" onClick={() => setBookingPreviewOpen(false)}>
-          <div className="modal-content modal-wide" onClick={e => e.stopPropagation()}>
+          <div className="modal-content modal-wide cf-bill-preview-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h2>Bill Preview (Before Saving)</h2>
                 <p>Verify booking customer, sender, receiver, itemized goods, and payer details.</p>
               </div>
-              <button className="modal-close" onClick={() => setBookingPreviewOpen(false)}><X size={18}/></button>
+              <button className="modal-close" onClick={() => setBookingPreviewOpen(false)}><X size={18} /></button>
             </div>
             <div className="modal-body">
-              <div className="bill-detail-grid">
-                <div><small>Booking Customer</small><b>{selectedBookingCustomer?.name || 'Not selected'}</b></div>
-                <div><small>Sender</small><b>{senderNameInput || '—'} {senderMobileInput ? `(${senderMobileInput})` : ''}</b></div>
-                <div><small>Receiver</small><b>{receiverNameInput || '—'} {receiverMobileInput ? `(${receiverMobileInput})` : ''}</b></div>
-                <div><small>Destination</small><b>{deliveryAddressInput || '—'}, {deliveryAreaInput || '—'}, {destinationCityInput}</b></div>
-                <div><small>Payment Terms</small><b>{paymentTermsInput}</b></div>
-                <div><small>Payer</small><b>{resolvedPayerName}</b></div>
-              </div>
-              <div className="detail-sub-section">
-                <h4>Goods & Charges ({totalPackagesCount} Pkgs)</h4>
-                {bookingItems.map((it, i) => (
-                  <div className="detail-history-row" key={i}>
-                    <span>{it.quantity} × {it.package_type} — <b>{it.goods_name}</b> (@ {money(it.item_rate)})</span>
-                    <b>{money(it.total_amount)}</b>
+              <div className="cf-bill-doc">
+                <div className="cf-bill-doc-head">
+                  <div className="cf-bill-doc-brand">
+                    <strong>Cargo<span>Flow</span> Transport</strong>
+                    <small>Lorry Receipt (LR) / Consignment Freight Bill</small>
                   </div>
-                ))}
-                <div className="detail-history-row"><span>Labour / Hamali</span><b>{money(loadingCharge)}</b></div>
-                <div className="detail-history-row"><span>Door Delivery Fee</span><b>{money(deliveryFee)}</b></div>
-                <div className="auto-calc-total-banner mt-3">
-                  <div><span>GRAND TOTAL:</span><strong>{money(grandTotalAmount)}</strong></div>
+                  <div className="cf-bill-doc-meta">
+                    <span>Bill No: <b>Pending Save</b></span>
+                    <span>Date: <b>{new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</b></span>
+                  </div>
+                </div>
+
+                <div className="cf-bill-doc-parties">
+                  <div className="cf-bill-doc-party">
+                    <small>Booking Customer</small>
+                    <b>{selectedBookingCustomer?.name || 'Not selected'}</b>
+                    <span>{selectedBookingCustomer?.customer_code || '—'}</span>
+                  </div>
+                  <div className="cf-bill-doc-party">
+                    <small>Sender (Consignor)</small>
+                    <b>{senderNameInput || '—'}</b>
+                    <span>{senderMobileInput || 'No mobile'}</span>
+                  </div>
+                  <div className="cf-bill-doc-party">
+                    <small>Receiver (Consignee)</small>
+                    <b>{receiverNameInput || '—'}</b>
+                    <span>{receiverMobileInput ? `${receiverMobileInput} · ` : ''}{deliveryAddressInput || '—'}, {deliveryAreaInput || '—'}{destinationCityInput ? `, ${destinationCityInput}` : ''}</span>
+                  </div>
+                </div>
+
+                <table className="cf-bill-doc-table">
+                  <thead>
+                    <tr>
+                      <th>Goods / Item</th>
+                      <th>Packing</th>
+                      <th className="num">Qty</th>
+                      <th className="num">Rate</th>
+                      <th className="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookingItems.map((it, i) => (
+                      <tr key={i}>
+                        <td><b>{it.goods_name || '—'}</b></td>
+                        <td>{it.package_type}</td>
+                        <td className="num">{it.quantity}</td>
+                        <td className="num">{money(it.item_rate)}</td>
+                        <td className="num"><b>{money(it.total_amount)}</b></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="cf-bill-doc-summary">
+                  <div className="cf-bill-doc-terms">
+                    <span>Total Packages: <b>{totalPackagesCount} Pkgs</b>{optionalWeight ? ` · ${optionalWeight} kg` : ''}</span>
+                    <span>Payment Terms: <b>{paymentTermsInput}</b></span>
+                    <span>Payer: <b>{resolvedPayerName}</b></span>
+                  </div>
+                  <div className="cf-bill-doc-totals">
+                    <div className="cf-bill-doc-row">
+                      <span>Goods Subtotal</span>
+                      <span>{money(itemsSubtotal)}</span>
+                    </div>
+                    <div className="cf-bill-doc-row">
+                      <span>Labour / Hamali</span>
+                      <span>{money(loadingCharge)}</span>
+                    </div>
+                    <div className="cf-bill-doc-row">
+                      <span>Door Delivery Fee</span>
+                      <span>{money(deliveryFee)}</span>
+                    </div>
+                    <div className="cf-bill-doc-row grand">
+                      <span>Grand Total</span>
+                      <strong>{money(grandTotalAmount)}</strong>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
             <div className="modal-footer">
-              <button className="secondary" type="button" onClick={() => setBookingPreviewOpen(false)}>Back to Edit</button>
-              <button className="primary" type="button" disabled={!selectedBookingCustomer} onClick={() => submitBookingAction('save')}>
-                <PackagePlus size={14}/> Save Booking
+              <button className="cf-bk-btn-secondary" type="button" onClick={() => setBookingPreviewOpen(false)}>Back to Edit</button>
+              <button className="cf-bk-btn-primary" type="button" disabled={!selectedBookingCustomer || bookingSaving} onClick={() => submitBookingAction('save')}>
+                <PackagePlus size={14} /> {bookingSaving ? 'Saving...' : 'Save Booking'}
               </button>
-              <button className="primary-dark" type="button" disabled={!selectedBookingCustomer} onClick={() => submitBookingAction('print')}>
-                <FileText size={14}/> Save & Print Bill
+              <button className="cf-bk-btn-print" type="button" disabled={!selectedBookingCustomer || bookingSaving} onClick={() => submitBookingAction('print')}>
+                <FileText size={14} /> {bookingSaving ? 'Generating PDF...' : 'Save & Print Bill'}
               </button>
             </div>
           </div>

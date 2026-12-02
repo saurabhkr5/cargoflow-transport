@@ -1,0 +1,865 @@
+/* ==========================================================================
+   CargoFlow Phase 5 — Booking & Billing Workspace + Bill Preview Modal
+   Strictly scoped to `.cf-booking-page` and `.cf-bill-preview-modal`.
+   ========================================================================== */
+
+.cf-booking-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cf-space-4);
+  color: var(--cf-text-primary);
+}
+
+/* 1. Page Header
+   ========================================================================== */
+.cf-bk-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cf-space-4);
+  padding: 2px 2px var(--cf-space-3);
+  border-bottom: 1px solid var(--cf-border-default);
+  flex-wrap: wrap;
+}
+
+.cf-bk-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cf-bk-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cf-brand-orange);
+}
+
+.cf-bk-header h1 {
+  margin: 0;
+  font-family: var(--cf-font-sans);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--cf-text-primary);
+}
+
+.cf-bk-header p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--cf-text-secondary);
+}
+
+.cf-bk-last-bill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid rgba(41, 197, 138, 0.35);
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-bk-last-bill b {
+  color: var(--cf-text-primary);
+}
+
+.cf-bk-pdf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-brand-orange);
+  color: #111216;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-bk-pdf-link:hover {
+  background: #f59c42;
+}
+
+/* 2. Workspace Split Grid
+   ========================================================================== */
+.cf-bk-grid {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.94fr) minmax(0, 1.32fr);
+  gap: var(--cf-space-4);
+  align-items: start;
+}
+
+.cf-bk-panel {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-lg);
+  padding: 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cf-bk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-bk-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cf-text-secondary);
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(41, 44, 50, 0.75);
+}
+
+.cf-bk-section-title span.accent-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--cf-text-muted);
+}
+
+.cf-bk-divider {
+  height: 1px;
+  background: var(--cf-border-default);
+  margin: 2px 0;
+}
+
+/* 3. Form Controls
+   ========================================================================== */
+.cf-bk-formgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 12px;
+}
+
+.cf-bk-formgrid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cf-bk-formgrid label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cf-text-secondary);
+  min-width: 0;
+}
+
+.cf-bk-formgrid label.wide {
+  grid-column: 1 / -1;
+}
+
+.cf-bk-formgrid input,
+.cf-bk-formgrid select {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 13px;
+  padding: 8px 11px;
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast), box-shadow var(--cf-transition-fast);
+}
+
+.cf-bk-formgrid input::placeholder {
+  color: var(--cf-text-muted);
+}
+
+.cf-bk-formgrid input:hover,
+.cf-bk-formgrid select:hover {
+  border-color: var(--cf-border-strong);
+}
+
+.cf-bk-formgrid input:focus,
+.cf-bk-formgrid select:focus {
+  outline: none;
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+  box-shadow: var(--cf-focus-ring);
+}
+
+/* Customer Search Suggestions Dropdown */
+.cf-bk-suggestions {
+  margin-top: 4px;
+  background: var(--cf-surface-elevated);
+  border: 1px solid var(--cf-border-strong);
+  border-radius: var(--cf-radius-md);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cf-bk-suggestions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--cf-text-primary);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: var(--cf-radius-sm);
+  cursor: pointer;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-bk-suggestions button:hover {
+  background: rgba(242, 140, 40, 0.14);
+}
+
+.cf-bk-suggestions button b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--cf-text-primary);
+}
+
+.cf-bk-suggestions button small {
+  display: block;
+  font-size: 11px;
+  color: var(--cf-text-muted);
+}
+
+.cf-bk-code-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-brand-orange);
+  flex-shrink: 0;
+}
+
+.cf-bk-selected-party {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: var(--cf-radius-sm);
+  background: rgba(41, 197, 138, 0.1);
+  border: 1px solid rgba(41, 197, 138, 0.28);
+  color: var(--cf-text-secondary);
+  font-size: 12px;
+}
+
+.cf-bk-selected-party svg {
+  color: var(--cf-success);
+  flex-shrink: 0;
+}
+
+.cf-bk-selected-party b {
+  color: var(--cf-text-primary);
+}
+
+/* Saved Address Mode Toggle & Chips */
+.cf-bk-addr-picker {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--cf-radius-md);
+  background: #14161b;
+  border: 1px solid var(--cf-border-default);
+}
+
+.cf-bk-addr-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cf-bk-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--cf-transition-fast);
+}
+
+.cf-bk-mode-btn:hover {
+  border-color: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+}
+
+.cf-bk-mode-btn.active {
+  background: rgba(242, 140, 40, 0.14);
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+.cf-bk-addr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cf-bk-addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all var(--cf-transition-fast);
+}
+
+.cf-bk-addr-chip:hover {
+  border-color: var(--cf-border-strong);
+  color: var(--cf-text-primary);
+}
+
+.cf-bk-addr-chip.active {
+  background: var(--cf-brand-blue-dim);
+  border-color: rgba(53, 168, 229, 0.45);
+  color: var(--cf-brand-blue);
+  font-weight: 600;
+}
+
+/* 4. Goods & Parcels Item-Entry Workspace
+   ========================================================================== */
+.cf-bk-goods-wrap {
+  background: #14161b;
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  overflow: hidden;
+}
+
+.cf-bk-goods-scroll {
+  overflow-x: auto;
+}
+
+.cf-bk-goods-table {
+  min-width: 600px;
+}
+
+.cf-bk-goods-head {
+  display: grid;
+  grid-template-columns: minmax(160px, 2.1fr) minmax(100px, 1.15fr) 68px 92px 98px 38px;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--cf-surface-secondary);
+  border-bottom: 1px solid var(--cf-border-default);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cf-text-muted);
+}
+
+.cf-bk-goods-head span.num {
+  text-align: right;
+}
+
+.cf-bk-goods-rows {
+  max-height: 245px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.cf-bk-goods-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 2.1fr) minmax(100px, 1.15fr) 68px 92px 98px 38px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(41, 44, 50, 0.65);
+}
+
+.cf-bk-goods-row:last-child {
+  border-bottom: 0;
+}
+
+.cf-bk-goods-row input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-sm);
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 12.5px;
+  padding: 7px 9px;
+  transition: border-color var(--cf-transition-fast), background var(--cf-transition-fast);
+}
+
+.cf-bk-goods-row input.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-bk-goods-row input:focus {
+  outline: none;
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-brand-orange);
+}
+
+.cf-bk-row-del {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-muted);
+  cursor: pointer;
+  transition: all var(--cf-transition-fast);
+}
+
+.cf-bk-row-del:hover {
+  background: var(--cf-danger-dim);
+  border-color: rgba(241, 108, 108, 0.4);
+  color: var(--cf-danger);
+}
+
+.cf-bk-goods-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--cf-surface-secondary);
+  border-top: 1px solid var(--cf-border-default);
+  flex-wrap: wrap;
+}
+
+.cf-bk-add-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--cf-radius-sm);
+  background: var(--cf-surface-elevated);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--cf-transition-fast), color var(--cf-transition-fast);
+}
+
+.cf-bk-add-row-btn:hover {
+  border-color: var(--cf-brand-orange);
+  color: var(--cf-brand-orange);
+}
+
+.cf-bk-subtotal {
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-bk-subtotal b {
+  color: var(--cf-text-primary);
+}
+
+/* 5. Grand Total Banner & Action Bar
+   ========================================================================== */
+.cf-bk-total-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 15px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-left: 3px solid var(--cf-brand-orange);
+}
+
+.cf-bk-total-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cf-bk-total-top span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cf-text-secondary);
+}
+
+.cf-bk-total-top strong {
+  font-family: var(--cf-font-sans);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-text-primary);
+}
+
+.cf-bk-total-bar small {
+  font-size: 11.5px;
+  color: var(--cf-text-muted);
+}
+
+.cf-bk-total-bar small b {
+  color: var(--cf-text-secondary);
+}
+
+.cf-bk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.cf-bk-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-primary);
+  font-family: var(--cf-font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
+}
+
+.cf-bk-btn-secondary:hover {
+  background: var(--cf-surface-elevated);
+  border-color: var(--cf-border-strong);
+}
+
+.cf-bk-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-brand-orange);
+  color: #111216;
+  font-family: var(--cf-font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast);
+}
+
+.cf-bk-btn-primary:hover:not(:disabled) {
+  background: #f59c42;
+}
+
+.cf-bk-btn-print {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--cf-radius-md);
+  background: var(--cf-surface-elevated);
+  border: 1px solid rgba(242, 140, 40, 0.55);
+  color: var(--cf-brand-orange);
+  font-family: var(--cf-font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--cf-transition-fast), border-color var(--cf-transition-fast);
+}
+
+.cf-bk-btn-print:hover:not(:disabled) {
+  background: rgba(242, 140, 40, 0.14);
+  border-color: var(--cf-brand-orange);
+}
+
+.cf-bk-btn-primary:disabled,
+.cf-bk-btn-print:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cf-bk-warn-hint {
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--cf-warning);
+}
+
+/* 6. Official Dark Bill Preview Modal (`.cf-bill-preview-modal`)
+   ========================================================================== */
+.cf-bill-preview-modal.modal-content {
+  background: var(--cf-surface-primary);
+  border: 1px solid var(--cf-border-strong);
+  color: var(--cf-text-primary);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+}
+
+.cf-bill-preview-modal .modal-header {
+  background: var(--cf-surface-primary);
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-bill-preview-modal .modal-header h2 {
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-preview-modal .modal-header p {
+  color: var(--cf-text-muted);
+}
+
+.cf-bill-preview-modal .modal-close {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  color: var(--cf-text-secondary);
+}
+
+.cf-bill-preview-modal .modal-close:hover {
+  background: var(--cf-surface-elevated);
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-doc {
+  background: var(--cf-surface-secondary);
+  border: 1px solid var(--cf-border-default);
+  border-radius: var(--cf-radius-md);
+  overflow: hidden;
+}
+
+.cf-bill-doc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #14161b;
+  border-bottom: 1px solid var(--cf-border-default);
+  flex-wrap: wrap;
+}
+
+.cf-bill-doc-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cf-bill-doc-brand strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-doc-brand strong span {
+  color: var(--cf-brand-orange);
+}
+
+.cf-bill-doc-brand small {
+  font-size: 11px;
+  color: var(--cf-text-muted);
+}
+
+.cf-bill-doc-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-bill-doc-meta b {
+  color: var(--cf-brand-orange);
+}
+
+.cf-bill-doc-parties {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--cf-border-default);
+}
+
+.cf-bill-doc-party small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cf-text-muted);
+  margin-bottom: 3px;
+}
+
+.cf-bill-doc-party b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-doc-party span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--cf-text-secondary);
+  margin-top: 2px;
+}
+
+.cf-bill-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cf-bill-doc-table th {
+  background: #14161b;
+  color: var(--cf-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--cf-border-default);
+  text-align: left;
+}
+
+.cf-bill-doc-table th.num,
+.cf-bill-doc-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-bill-doc-table td {
+  padding: 9px 14px;
+  font-size: 12.5px;
+  color: var(--cf-text-secondary);
+  border-bottom: 1px solid rgba(41, 44, 50, 0.7);
+}
+
+.cf-bill-doc-table td b {
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-doc-summary {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 16px;
+  padding: 14px 16px;
+  background: #14161b;
+}
+
+.cf-bill-doc-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--cf-text-secondary);
+}
+
+.cf-bill-doc-terms b {
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-doc-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-bill-doc-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--cf-text-secondary);
+}
+
+.cf-bill-doc-row.grand {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cf-border-strong);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--cf-text-primary);
+}
+
+.cf-bill-doc-row.grand strong {
+  color: var(--cf-brand-orange);
+}
+
+.cf-bill-preview-modal .modal-footer {
+  background: var(--cf-surface-primary);
+  border-top: 1px solid var(--cf-border-default);
+}
+
+/* 7. Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .cf-bk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .cf-bk-panel {
+    padding: 14px;
+  }
+
+  .cf-bk-formgrid,
+  .cf-bk-formgrid.cols-3,
+  .cf-bill-doc-parties,
+  .cf-bill-doc-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-bk-actions {
+    justify-content: stretch;
+  }
+
+  .cf-bk-actions button {
+    flex: 1 1 auto;
+  }
+
+  .cf-bk-warn-hint {
+    text-align: left;
+  }
+}
