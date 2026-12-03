@@ -1,11 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, CheckCircle2, ClipboardCheck, ShieldCheck,
-  Truck, Warehouse, Wallet, PackagePlus, Lock, Users, ReceiptText,
-  BarChart3, Sun, Moon, Monitor, Menu, X, ChevronDown
+  AlertCircle,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Lock,
+  MapPin,
+  Menu,
+  Moon,
+  RotateCcw,
+  Search,
+  Sun,
+  X
 } from 'lucide-react';
+import FeatureIcon, { FeatureIconName } from './components/FeatureIcon';
 
 type ThemeMode = 'dark' | 'light' | 'system';
+
+interface TrackingTimelineStep {
+  key: string;
+  label: string;
+  description: string;
+  status: 'completed' | 'current' | 'pending' | 'exception';
+  timestamp: string | null;
+}
+
+interface TrackingResult {
+  bill_number: string;
+  current_status: string;
+  status_category: 'warehouse' | 'dispatched' | 'delivered' | 'returned';
+  booking_date: string | null;
+  destination: string | null;
+  last_updated: string | null;
+  timeline: TrackingTimelineStep[];
+}
 
 interface LandingPageProps {
   apiBase: string;
@@ -17,79 +47,100 @@ interface LandingPageProps {
   onThemeChange?: (mode: ThemeMode) => void;
 }
 
-const SHOWCASE_VIEWS = [
+const SERVICE_CAPABILITIES: Array<{
+  num: string;
+  icon: FeatureIconName;
+  title: string;
+  desc: string;
+}> = [
+  {
+    num: '01',
+    icon: 'booking-billing',
+    title: 'Booking & Billing',
+    desc: 'Create multi-goods counter bookings with separate Booking Party, Sender, Receiver, and Payer tracking, cascading destination routing, live Qty × Rate calculation, and two-copy LR PDF generation.'
+  },
+  {
+    num: '02',
+    icon: 'warehouse',
+    title: 'Warehouse / Godown Management',
+    desc: 'Organize booked parcels in the godown queue by delivery locality and destination area, and generate printable Loading Lists before vehicles are loaded.'
+  },
+  {
+    num: '03',
+    icon: 'customer-management',
+    title: 'Customer Management',
+    desc: 'Maintain party profiles with internal CUS-IDs, duplicate checks, optional GST/contact records, credit limits, and saved delivery addresses.'
+  },
+  {
+    num: '04',
+    icon: 'dispatch',
+    title: 'Dispatch Management',
+    desc: 'Assign vehicles, drivers, and staged shipments to Dispatch Runsheets (DRS) and track physical bill handovers per trip.'
+  },
+  {
+    num: '05',
+    icon: 'bill-reconciliation',
+    title: 'Bill Returns & Reconciliation',
+    desc: 'Check in returned physical bills from drivers, record POD remarks, and flag undelivered returns back into operations.'
+  },
+  {
+    num: '06',
+    icon: 'outstanding-balance',
+    title: 'Outstanding Balance Management',
+    desc: 'Monitor unpaid and partially paid Baaqi bills with 0–7, 8–15, 16–30, and 30+ day aging windows.'
+  },
+  {
+    num: '07',
+    icon: 'cashier-collections',
+    title: 'Cashier & Collections',
+    desc: 'Verify driver cash deposits at the Cashier Desk, record payment modes, and issue clean payment receipts.'
+  },
+  {
+    num: '08',
+    icon: 'reports-analytics',
+    title: 'Business Reports & Analytics',
+    desc: 'Review freight billed vs collected trends, recovery rates, pipeline distribution, and top customer corridors.'
+  }
+];
+
+const CAPABILITY_VIEWS = [
   {
     key: 'overview',
-    tab: 'Operations Overview',
+    tab: 'Overview Dashboard',
     title: 'Transport Operations Command Center',
-    desc: 'Monitor total bookings, freight billed, collections, outstanding Baaqi, godown staging, active dispatches, and cash awaiting verification in one view.',
-    tags: ['4 Financial KPIs', '7 Live Pipeline Stages', 'Recent Bills Filter', 'Quick Desk Actions']
+    desc: 'View total bookings, freight billed, verified collections, pending Baaqi, godown staging, and active dispatches in one structured overview.',
+    tags: ['Financial KPIs', 'Live Pipeline Stages', 'Recent Bills Register', 'Role-Based Access']
   },
   {
     key: 'booking',
     tab: 'Booking & Billing',
     title: 'Multi-Goods Counter Booking & LR PDF',
-    desc: 'Track Booking Customer, Sender, Receiver, and Payer separately with cascading State → District → Place routing and live Qty × Rate = Amount calculation.',
-    tags: ['Auto CUS-ID Lookup', 'Multi-Goods Table', 'Bill Preview Modal', 'Two-Copy LR PDF']
+    desc: 'Capture itemized goods with packing details, labour and door-delivery charges, payment terms (To Pay, Paid, Monthly Account), and instant bill previews.',
+    tags: ['CUS-ID Lookup', 'Itemized Goods Table', 'Bill Preview', 'LR PDF Export']
   },
   {
     key: 'dispatch',
     tab: 'Warehouse & Dispatch',
     title: 'Godown Sorting, Loading Lists & DRS',
-    desc: 'Group godown stock by delivery locality, print Loading Lists, assign drivers and vehicles on Dispatch Runsheets (DRS), and reconcile physical bill returns.',
-    tags: ['Area Sorting', 'Loading List Print', 'Driver Trip Challan', 'Bill Return Check-In']
+    desc: 'Group pending godown stock by delivery locality, print Loading Lists, and assign drivers and vehicles on Dispatch Runsheets.',
+    tags: ['Area Grouping', 'Loading List Print', 'Driver Trip Challan', 'Bill Return Check-In']
   },
   {
     key: 'analytics',
     tab: 'Reports & Analytics',
-    title: 'Recovery, Aging & Route Intelligence',
-    desc: 'Track 7-day billed vs collected trends, shipment pipeline distribution, 0–30+ day Baaqi aging buckets, payment modes, and top freight corridors.',
-    tags: ['7-Day Trend', 'Baaqi Aging Buckets', 'Payment Mode Share', 'Top Customers']
+    title: 'Recovery, Aging & Corridor Reporting',
+    desc: 'Track 7-day billed vs collected performance, shipment pipeline distribution, Baaqi aging buckets, and payment mode breakdowns.',
+    tags: ['7-Day Trend', 'Baaqi Aging Buckets', 'Payment Modes', 'Top Customers']
   }
 ] as const;
 
-const WORKFLOW_STAGES = [
-  { num: '01', title: 'Create Booking', desc: 'Record booking customer, sender, receiver, destination routing, and itemized goods.' },
-  { num: '02', title: 'Generate Transport Bill', desc: 'Calculate freight, labour, and delivery fees, then issue a numbered LR transport bill.' },
-  { num: '03', title: 'Manage Goods', desc: 'Sort incoming parcels by delivery area in the Warehouse / Godown queue.' },
-  { num: '04', title: 'Dispatch Shipment', desc: 'Assign vehicle and driver on a Dispatch Runsheet and hand over physical bills.' },
-  { num: '05', title: 'Reconcile Bills', desc: 'Check in all returned physical bills, POD remarks, and undelivered returns.' },
-  { num: '06', title: 'Track Collections', desc: 'Verify driver cash deposits at the Cashier Desk and monitor pending Baaqi.' }
-];
-
-const FAQ_ITEMS = [
-  {
-    q: 'What is CargoFlow?',
-    a: 'CargoFlow is a Transport Operations Management System built to manage bookings, digital transport billing (LR), godown staging, dispatch runsheets, physical bill returns, collections, and business analytics in one connected workspace.'
-  },
-  {
-    q: 'Which transport operations can I manage?',
-    a: 'You can manage customer & party records, counter bookings, bill register records, warehouse sorting, dispatch runsheets, bill return reconciliation, outstanding balance (Baaqi) tracking, cashier cash verification, and staff accounts.'
-  },
-  {
-    q: 'Can I manage customer and party records?',
-    a: 'Yes. Each party receives an internal CUS-ID, supports optional mobile/email/GST details, duplicate party checks, credit limits, and multiple saved delivery addresses with cascading State, District, and Place lookup.'
-  },
-  {
-    q: 'Does CargoFlow support transport billing?',
-    a: 'Yes. Bookings support multiple goods line items with live Qty × Rate = Amount calculation, optional labour and door delivery charges, payment terms (To Pay, Paid, Monthly Account), bill preview, and downloadable PDFs.'
-  },
-  {
-    q: 'Can I monitor warehouse and dispatch operations?',
-    a: 'Yes. The Warehouse desk groups pending parcels by destination area and generates Loading Lists, while the Dispatch desk assigns vehicles, drivers, and physical bills to Dispatch Runsheets.'
-  },
-  {
-    q: 'Can I view outstanding balances and collections?',
-    a: 'Yes. The Pending Balance (Baaqi) and Cashier Desk modules track unpaid and partially paid bills, age overdue receivables (0–7, 8–15, 16–30, 30+ days), verify driver cash deposits, and generate payment receipts.'
-  },
-  {
-    q: 'Does CargoFlow provide business reports?',
-    a: 'Yes. The Reports & Analytics center shows recovery rate, average bill value, delivery completion, 7-day billed vs collected trends, shipment pipeline distribution, aging buckets, payment mode breakdown, and top customers.'
-  },
-  {
-    q: 'Can different staff members have separate access?',
-    a: 'Yes. CargoFlow includes role-based staff accounts (Admin, Booking Clerk, Cashier, and Driver) so each team member accesses only their assigned operational desks.'
-  }
+const WORKFLOW_STEPS = [
+  { num: '01', title: 'Booking', desc: 'Record party details, destination routing, and itemized goods.' },
+  { num: '02', title: 'Billing', desc: 'Calculate freight charges and issue a numbered LR bill.' },
+  { num: '03', title: 'Warehouse', desc: 'Sort incoming parcels by delivery area and print loading lists.' },
+  { num: '04', title: 'Dispatch', desc: 'Assign vehicle, driver, and physical bills on a runsheet.' },
+  { num: '05', title: 'Reconciliation', desc: 'Check in returned physical bills, PODs, and undelivered items.' },
+  { num: '06', title: 'Collections', desc: 'Verify cash deposits at the Cashier Desk and track Baaqi.' }
 ];
 
 const QUICK_ACCOUNTS = [
@@ -108,15 +159,21 @@ export default function LandingPage({
   resolvedTheme = 'dark',
   onThemeChange
 }: LandingPageProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeShowcase, setActiveShowcase] = useState<(typeof SHOWCASE_VIEWS)[number]['key']>('overview');
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeCapability, setActiveCapability] = useState<(typeof CAPABILITY_VIEWS)[number]['key']>('overview');
+  const [activeWorkflowStep, setActiveWorkflowStep] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+
+  const [trackInput, setTrackInput] = useState('');
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackError, setTrackError] = useState('');
+  const [trackResult, setTrackResult] = useState<TrackingResult | null>(null);
 
   const [liveStats, setLiveStats] = useState({
     bookings: 48,
@@ -130,9 +187,45 @@ export default function LandingPage({
   });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    window.addEventListener('scroll', onScroll);
+    const onScroll = () => setScrolled(window.scrollY > 28);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof window === 'undefined') return;
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      return;
+    }
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (targets.length === 0) return;
+
+    root.classList.add('cf-reveal-ready');
+
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.01, rootMargin: '0px 0px 24px 0px' }
+    );
+
+    targets.forEach(el => observer.observe(el));
+
+    return () => {
+      observer.disconnect();
+      root.classList.remove('cf-reveal-ready');
+    };
   }, []);
 
   useEffect(() => {
@@ -157,6 +250,69 @@ export default function LandingPage({
 
   const formatMoney = (n: number) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0);
+
+  const formatDate = (iso: string | null) => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  const formatDateTime = (iso: string | null) => {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const performTrackingLookup = async (rawBill: string) => {
+    const trimmed = rawBill.trim();
+    if (!trimmed) {
+      setTrackResult(null);
+      setTrackError('Please enter your transport bill number.');
+      return;
+    }
+
+    setTrackLoading(true);
+    setTrackError('');
+    setTrackResult(null);
+
+    try {
+      const url = `${apiBase}/public/track?bill_number=${encodeURIComponent(trimmed)}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data: TrackingResult = await res.json();
+        setTrackResult(data);
+        return;
+      }
+
+      if (res.status === 429) {
+        setTrackError('Too many tracking requests. Please wait a moment and try again.');
+      } else if (res.status === 400 || res.status === 404) {
+        const errBody = await res.json().catch(() => null);
+        setTrackError(
+          errBody?.detail || 'No shipment found for that transport bill number. Please check and try again.'
+        );
+      } else {
+        setTrackError('Unable to check shipment status right now. Please try again.');
+      }
+    } catch {
+      setTrackError('Network error while checking shipment status. Please check your connection and try again.');
+    } finally {
+      setTrackLoading(false);
+    }
+  };
+
+  const handleTrackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    performTrackingLookup(trackInput);
+  };
 
   const handleOpenWorkspace = () => {
     setMobileMenuOpen(false);
@@ -188,82 +344,70 @@ export default function LandingPage({
     }
   };
 
-  const currentShowcase = SHOWCASE_VIEWS.find(v => v.key === activeShowcase) || SHOWCASE_VIEWS[0];
+  const currentCapability = CAPABILITY_VIEWS.find(v => v.key === activeCapability) || CAPABILITY_VIEWS[0];
   const recoveryRate = liveStats.total_freight > 0
     ? Math.round((liveStats.collected / liveStats.total_freight) * 100)
     : 0;
 
+  const navLogoSrc = resolvedTheme === 'light'
+    ? '/cargoflow-logo.png'
+    : '/cargoflow-logo-sidebar.png';
+
+  const footerLogoSrc = resolvedTheme === 'light'
+    ? '/cargoflow-logo.png'
+    : '/cargoflow-logo-sidebar.png';
+
   return (
-    <div className="cf-lp-root">
-      {/* 1. Sticky Navigation */}
-      <header className={`cf-lp-nav ${scrolled ? 'is-scrolled' : ''}`}>
+    <div ref={rootRef} className="cf-lp-root">
+      {/* 1. Navigation Header */}
+      <header className={`cf-lp-nav ${scrolled ? 'is-scrolled' : 'is-over-hero'}`}>
         <div className="cf-lp-nav-inner">
           <a href="#top" className="cf-lp-brand" aria-label="CargoFlow Home">
-            <img
-              src={resolvedTheme === 'light' ? '/cargoflow-logo.png' : '/cargoflow-logo-sidebar.png'}
-              alt="CargoFlow"
-              className="cf-lp-brand-img"
-            />
+            <img src={navLogoSrc} alt="CargoFlow" className="cf-lp-brand-img" />
           </a>
 
-          <nav className="cf-lp-nav-links" aria-label="Primary">
-            <a href="#product">Product</a>
-            <a href="#features">Features</a>
-            <a href="#solutions">Solutions</a>
-            <a href="#analytics">Analytics</a>
-            <a href="#faq">About</a>
+          <nav className="cf-lp-nav-links" aria-label="Primary navigation">
+            <a href="#top">Home</a>
+            <a href="#workflow">Solutions</a>
+            <a href="#services">Services</a>
+            <a href="#capabilities">Features</a>
+            <a href="#about">About</a>
           </nav>
 
           <div className="cf-lp-nav-actions">
             {onThemeChange && (
-              <div className="theme-switcher" role="group" aria-label="Theme mode">
-                <button
-                  type="button"
-                  className={`theme-btn ${themeMode === 'dark' ? 'active' : ''}`}
-                  onClick={() => onThemeChange('dark')}
-                  aria-pressed={themeMode === 'dark'}
-                  title="Dark Theme (Obsidian Graphite)"
-                >
-                  <Moon size={13} />
-                  <span className="theme-btn-label">Dark</span>
-                </button>
-                <button
-                  type="button"
-                  className={`theme-btn ${themeMode === 'light' ? 'active' : ''}`}
-                  onClick={() => onThemeChange('light')}
-                  aria-pressed={themeMode === 'light'}
-                  title="Light Theme (Porcelain Slate)"
-                >
-                  <Sun size={13} />
-                  <span className="theme-btn-label">Light</span>
-                </button>
-                <button
-                  type="button"
-                  className={`theme-btn ${themeMode === 'system' ? 'active' : ''}`}
-                  onClick={() => onThemeChange('system')}
-                  aria-pressed={themeMode === 'system'}
-                  title="System Theme"
-                >
-                  <Monitor size={13} />
-                  <span className="theme-btn-label">System</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={resolvedTheme === 'light'}
+                aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
+                title={`Theme: ${resolvedTheme === 'dark' ? 'Dark' : 'Light'} (click to switch)`}
+                className={`cf-lp-theme-toggle ${resolvedTheme === 'light' ? 'is-light' : 'is-dark'}`}
+                onClick={() => onThemeChange(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              >
+                <span className="cf-lp-theme-track">
+                  <span className="cf-lp-theme-icon moon" aria-hidden="true">
+                    <Moon size={12} />
+                  </span>
+                  <span className="cf-lp-theme-icon sun" aria-hidden="true">
+                    <Sun size={12} />
+                  </span>
+                  <span className="cf-lp-theme-thumb" aria-hidden="true" />
+                </span>
+              </button>
             )}
 
-            {isAuthenticated ? (
-              <button type="button" className="cf-lp-btn-primary" onClick={onEnterApp}>
-                Open Workspace <ArrowUpRight size={15} />
-              </button>
-            ) : (
-              <>
-                <button type="button" className="cf-lp-btn-ghost" onClick={() => setLoginOpen(true)}>
-                  Login
-                </button>
-                <button type="button" className="cf-lp-btn-primary" onClick={handleOpenWorkspace}>
-                  Get Started <ArrowUpRight size={15} />
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="cf-lp-btn-ghost"
+              onClick={() => (isAuthenticated ? onEnterApp() : setLoginOpen(true))}
+            >
+              Login
+            </button>
+
+            <button type="button" className="cf-lp-btn-primary" onClick={handleOpenWorkspace}>
+              Open Workspace <ArrowUpRight size={15} />
+            </button>
           </div>
 
           <button
@@ -273,301 +417,568 @@ export default function LandingPage({
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
 
         {/* Mobile Drawer */}
         <div className={`cf-lp-mobile-menu ${mobileMenuOpen ? 'open' : ''}`}>
           <div className="cf-lp-mobile-links">
-            <a href="#product" onClick={() => setMobileMenuOpen(false)}>Product</a>
-            <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
-            <a href="#solutions" onClick={() => setMobileMenuOpen(false)}>Solutions</a>
-            <a href="#analytics" onClick={() => setMobileMenuOpen(false)}>Analytics</a>
-            <a href="#faq" onClick={() => setMobileMenuOpen(false)}>About</a>
+            <a href="#top" onClick={() => setMobileMenuOpen(false)}>Home</a>
+            <a href="#workflow" onClick={() => setMobileMenuOpen(false)}>Solutions</a>
+            <a href="#services" onClick={() => setMobileMenuOpen(false)}>Services</a>
+            <a href="#capabilities" onClick={() => setMobileMenuOpen(false)}>Features</a>
+            <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
           </div>
           <div className="cf-lp-mobile-actions">
             {onThemeChange && (
-              <div className="theme-switcher" role="group" aria-label="Mobile theme mode">
-                <button type="button" className={`theme-btn ${themeMode === 'dark' ? 'active' : ''}`} onClick={() => onThemeChange('dark')}>
-                  <Moon size={13} />
-                </button>
-                <button type="button" className={`theme-btn ${themeMode === 'light' ? 'active' : ''}`} onClick={() => onThemeChange('light')}>
-                  <Sun size={13} />
-                </button>
-                <button type="button" className={`theme-btn ${themeMode === 'system' ? 'active' : ''}`} onClick={() => onThemeChange('system')}>
-                  <Monitor size={13} />
+              <div className="cf-lp-mobile-theme-row">
+                <span>Appearance</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={resolvedTheme === 'light'}
+                  aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
+                  className={`cf-lp-theme-toggle ${resolvedTheme === 'light' ? 'is-light' : 'is-dark'}`}
+                  onClick={() => onThemeChange(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                >
+                  <span className="cf-lp-theme-track">
+                    <span className="cf-lp-theme-icon moon" aria-hidden="true">
+                      <Moon size={12} />
+                    </span>
+                    <span className="cf-lp-theme-icon sun" aria-hidden="true">
+                      <Sun size={12} />
+                    </span>
+                    <span className="cf-lp-theme-thumb" aria-hidden="true" />
+                  </span>
                 </button>
               </div>
             )}
-            {isAuthenticated ? (
+            <div className="cf-lp-mobile-ctas">
+              <button
+                type="button"
+                className="cf-lp-btn-ghost"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (isAuthenticated) onEnterApp();
+                  else setLoginOpen(true);
+                }}
+              >
+                Login
+              </button>
               <button type="button" className="cf-lp-btn-primary" onClick={handleOpenWorkspace}>
                 Open Workspace <ArrowUpRight size={15} />
               </button>
-            ) : (
-              <>
-                <button type="button" className="cf-lp-btn-ghost" onClick={() => { setMobileMenuOpen(false); setLoginOpen(true); }}>
-                  Login
-                </button>
-                <button type="button" className="cf-lp-btn-primary" onClick={handleOpenWorkspace}>
-                  Get Started <ArrowUpRight size={15} />
-                </button>
-              </>
-            )}
+            </div>
           </div>
         </div>
       </header>
 
-      {/* 2. Hero Section */}
-      <section id="top" className="cf-lp-hero">
-        <div className="cf-lp-container cf-lp-hero-grid">
-          <div>
-            <span className="cf-lp-eyebrow">TRANSPORT OPERATIONS MANAGEMENT SOFTWARE</span>
+      {/* 2. Full-Bleed Cinematic Hero Section */}
+      <section id="top" className={`cf-lp-hero ${trackResult || trackError ? 'has-tracking-result' : ''}`}>
+        <img
+          src="/assets/hero-fleet-terminal.jpg"
+          alt="Row of container transport trucks led by an orange semi-truck at a logistics terminal at sunset"
+          className="cf-lp-hero-bg"
+          loading="eager"
+          decoding="async"
+        />
+        <div className="cf-lp-hero-overlay" aria-hidden="true" />
+
+        <div className="cf-lp-container cf-lp-hero-inner">
+          <div className="cf-lp-hero-content">
             <h1>
-              Every transport operation.<br />
-              One intelligent workspace.
+              Moving goods.
+              <br />
+              Managing business.
+              <br />
+              <span className="cf-lp-hero-highlight">Made simpler.</span>
             </h1>
             <p className="cf-lp-hero-desc">
-              Manage bookings, transport bills, warehouse operations, dispatch, collections, and business performance — all from one connected platform.
+              Bring bookings, billing, warehouse operations, dispatch, and collections together with CargoFlow — your transport operations workspace.
             </p>
-            <div className="cf-lp-hero-ctas">
-              <a href="#product" className="cf-lp-cta-lg">
-                Explore CargoFlow <ArrowRight size={16} />
-              </a>
-              <a href="#showcase" className="cf-lp-cta-sec">
-                View Product
-              </a>
+
+            <div className="cf-lp-hero-track">
+              <label htmlFor="hero-track-input" className="cf-lp-hero-track-label">
+                Track your shipment
+              </label>
+              <form className="cf-lp-track-unified" onSubmit={handleTrackSubmit} noValidate>
+                <div className="cf-lp-track-input-box">
+                  <Search size={16} className="cf-lp-track-input-icon" aria-hidden="true" />
+                  <input
+                    id="hero-track-input"
+                    type="text"
+                    value={trackInput}
+                    onChange={e => {
+                      setTrackInput(e.target.value);
+                      if (trackError) setTrackError('');
+                    }}
+                    placeholder="Enter your transport bill number"
+                    autoComplete="off"
+                    disabled={trackLoading}
+                  />
+                </div>
+                <button type="submit" className="cf-lp-track-submit" disabled={trackLoading}>
+                  {trackLoading ? (
+                    <>
+                      <Loader2 size={15} className="cf-lp-spin" aria-hidden="true" />
+                      Tracking...
+                    </>
+                  ) : (
+                    <>
+                      Track Shipment
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="cf-lp-hero-track-meta">
+                <span className="cf-lp-track-hint">No login required.</span>
+                <a href="#capabilities" className="cf-lp-hero-text-link">
+                  Explore Platform <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+
+              <div className="cf-lp-hero-sequence" aria-label="Operational sequence">
+                <span>Bookings</span>
+                <span className="cf-lp-seq-arrow" aria-hidden="true">→</span>
+                <span>Warehouse</span>
+                <span className="cf-lp-seq-arrow" aria-hidden="true">→</span>
+                <span>Dispatch</span>
+                <span className="cf-lp-seq-arrow" aria-hidden="true">→</span>
+                <span>Collections</span>
+              </div>
             </div>
-            <div className="cf-lp-hero-note">Built for modern transport operations.</div>
           </div>
 
-          {/* Layered Product UI Composition */}
-          <div className="cf-lp-hero-stage">
-            <div className="cf-lp-ui-window">
-              <div className="cf-lp-ui-topbar">
-                <span><b>CargoFlow</b> · Transport Operations Dashboard</span>
-                <span className="cf-lp-ui-badge">{liveStats.is_live ? 'LIVE WORKSPACE' : 'DEMO PREVIEW'}</span>
+          {trackError && (
+            <div className="cf-lp-track-error cf-lp-hero-result-panel" role="alert">
+              <div className="cf-lp-track-error-msg">
+                <AlertCircle size={17} aria-hidden="true" />
+                <span>{trackError}</span>
               </div>
-              <div className="cf-lp-ui-body">
-                <div className="cf-lp-ui-kpis">
-                  <div className="cf-lp-ui-kpi">
-                    <small>Bookings</small>
-                    <b className="blue">{liveStats.bookings}</b>
-                  </div>
-                  <div className="cf-lp-ui-kpi">
-                    <small>Freight Billed</small>
-                    <b>{formatMoney(liveStats.total_freight)}</b>
-                  </div>
-                  <div className="cf-lp-ui-kpi">
-                    <small>Collected</small>
-                    <b className="green">{formatMoney(liveStats.collected)}</b>
-                  </div>
-                  <div className="cf-lp-ui-kpi">
-                    <small>Outstanding</small>
-                    <b className="orange">{formatMoney(liveStats.outstanding)}</b>
+              <div className="cf-lp-track-error-actions">
+                <button
+                  type="button"
+                  className="cf-lp-track-retry"
+                  onClick={() => performTrackingLookup(trackInput)}
+                  disabled={trackLoading}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  className="cf-lp-track-close"
+                  onClick={() => setTrackError('')}
+                  aria-label="Dismiss error"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {trackResult && (
+            <div className="cf-lp-track-result cf-lp-hero-result-panel" aria-live="polite">
+              <div className="cf-lp-track-result-head">
+                <div className="cf-lp-track-bill-meta">
+                  <span className="cf-lp-track-label">Transport Bill Number</span>
+                  <div className="cf-lp-track-bill-row">
+                    <strong>{trackResult.bill_number}</strong>
+                    <span className={`cf-lp-track-badge status-${trackResult.status_category}`}>
+                      {trackResult.current_status}
+                    </span>
                   </div>
                 </div>
 
-                <div className="cf-lp-ui-subgrid">
-                  <div className="cf-lp-ui-card">
-                    <span className="cf-lp-ui-card-title">Booking &amp; Billing Counter</span>
-                    <div className="cf-lp-ui-line"><span>Separate Party / Sender / Receiver</span><b>LR PDF</b></div>
-                    <div className="cf-lp-ui-line"><span>Multi-Goods Qty × Rate Sync</span><b>Auto</b></div>
-                    <div className="cf-lp-ui-line"><span>Recovery Rate</span><b>{recoveryRate}%</b></div>
+                <div className="cf-lp-track-head-right">
+                  <div className="cf-lp-track-details">
+                    {trackResult.booking_date && (
+                      <div className="cf-lp-track-detail">
+                        <span>Booking Date</span>
+                        <b>{formatDate(trackResult.booking_date)}</b>
+                      </div>
+                    )}
+                    {trackResult.destination && (
+                      <div className="cf-lp-track-detail">
+                        <span>Destination</span>
+                        <b>
+                          <MapPin size={13} aria-hidden="true" /> {trackResult.destination}
+                        </b>
+                      </div>
+                    )}
+                    {trackResult.last_updated && (
+                      <div className="cf-lp-track-detail">
+                        <span>Last Updated</span>
+                        <b>
+                          <Clock size={13} aria-hidden="true" /> {formatDateTime(trackResult.last_updated)}
+                        </b>
+                      </div>
+                    )}
                   </div>
-                  <div className="cf-lp-ui-card">
-                    <span className="cf-lp-ui-card-title">Live Operations Pipeline</span>
-                    <div className="cf-lp-ui-line"><span>In Godown</span><b>{liveStats.in_warehouse}</b></div>
-                    <div className="cf-lp-ui-line"><span>Active Dispatches</span><b>{liveStats.active_dispatches}</b></div>
-                    <div className="cf-lp-ui-line"><span>With Driver</span><b>{liveStats.unreturned_bills}</b></div>
-                  </div>
+                  <button
+                    type="button"
+                    className="cf-lp-track-close"
+                    onClick={() => setTrackResult(null)}
+                    aria-label="Close tracking result"
+                  >
+                    <X size={16} />
+                  </button>
                 </div>
               </div>
+
+              <div className="cf-lp-track-timeline-wrap">
+                <span className="cf-lp-track-label">Shipment Progress</span>
+                <ol className="cf-lp-track-timeline">
+                  {trackResult.timeline.map(step => (
+                    <li key={step.key} className={`cf-lp-track-step is-${step.status}`}>
+                      <div className="cf-lp-track-marker" aria-hidden="true">
+                        {step.status === 'completed' ? (
+                          <CheckCircle2 size={16} />
+                        ) : step.status === 'exception' ? (
+                          <AlertCircle size={16} />
+                        ) : (
+                          <span className="cf-lp-track-dot" />
+                        )}
+                      </div>
+                      <div className="cf-lp-track-step-body">
+                        <div className="cf-lp-track-step-head">
+                          <div className="cf-lp-track-step-title-row">
+                            <h4>{step.label}</h4>
+                            {step.status === 'current' && (
+                              <span className="cf-lp-track-current-pill">Current Stage</span>
+                            )}
+                          </div>
+                          {step.timestamp && <time>{formatDateTime(step.timestamp)}</time>}
+                        </div>
+                        <p>{step.description}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* 3. Trust / Capabilities Strip */}
-      <section id="product" className="cf-lp-cap-strip">
-        <div className="cf-lp-container cf-lp-cap-inner">
-          <span className="cf-lp-cap-label">Everything your transport business needs to stay in control.</span>
-          <div className="cf-lp-cap-items">
-            <span className="cf-lp-cap-pill"><PackagePlus size={14} /> Booking</span>
-            <span className="cf-lp-cap-pill"><ReceiptText size={14} /> Billing</span>
-            <span className="cf-lp-cap-pill"><Warehouse size={14} /> Warehouse</span>
-            <span className="cf-lp-cap-pill"><Truck size={14} /> Dispatch</span>
-            <span className="cf-lp-cap-pill"><Wallet size={14} /> Collections</span>
-            <span className="cf-lp-cap-pill"><BarChart3 size={14} /> Analytics</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Product Overview Section */}
-      <section id="features" className="cf-lp-section alt">
+      {/* 3. Introduction Section */}
+      <section id="about" className="cf-lp-section cf-lp-intro-section">
         <div className="cf-lp-container">
-          <div className="cf-lp-sec-head">
-            <span className="cf-lp-eyebrow">UNIFIED TRANSPORT PLATFORM</span>
-            <h2>Your entire transport workflow. Connected.</h2>
-            <p>CargoFlow brings the essential operations of your transport business into a unified digital workspace.</p>
+          <div className="cf-lp-intro-header">
+            <h2>Transport operations, brought together.</h2>
+            <p>
+              CargoFlow helps transport businesses organize everyday operations through one connected digital workspace.
+            </p>
           </div>
 
-          <div className="cf-lp-split">
-            <div className="cf-lp-split-copy">
-              <div className="cf-lp-feature-block">
-                <h3><PackagePlus size={16} /> A. Booking &amp; Billing</h3>
-                <p>Create transport bookings with separate Booking Customer, Sender, Receiver, and Payer records. Add multiple goods rows with automatic Qty × Rate totals and generate numbered LR bills.</p>
-              </div>
-              <div className="cf-lp-feature-block">
-                <h3><Users size={16} /> B. Customer Management</h3>
-                <p>Maintain party records with auto-assigned CUS-IDs, optional mobile/email/GST fields, credit limits, and multiple saved delivery addresses with State → District → Place lookup.</p>
-              </div>
-            </div>
+          <div className="cf-lp-intro-highlights">
+            <article className="cf-lp-highlight-item" data-reveal style={{ '--cf-stagger': 0 } as React.CSSProperties}>
+              <img
+                src={
+                  resolvedTheme === 'light'
+                    ? '/assets/icons/booking-billing-icon-light.png'
+                    : '/assets/icons/booking-billing-icon.png'
+                }
+                alt=""
+                aria-hidden="true"
+                className="cf-lp-highlight-img"
+                loading="lazy"
+                decoding="async"
+              />
+              <h3>Manage Bookings &amp; Bills.</h3>
+              <p>Record consignor, consignee, and itemized goods with instant LR billing and register tracking.</p>
+            </article>
 
-            <div className="cf-lp-ui-window">
-              <div className="cf-lp-ui-topbar">
-                <span><b>Counter Workspace</b> · Booking &amp; Party Records</span>
-                <span className="cf-lp-ui-badge">LR + CUS-ID</span>
-              </div>
-              <div className="cf-lp-ui-body">
-                <div className="cf-lp-ui-card">
-                  <span className="cf-lp-ui-card-title">Connected Party &amp; Goods Entry</span>
-                  <div className="cf-lp-ui-line"><span>Customer Directory</span><b>CUS-ID + Multi-Branch</b></div>
-                  <div className="cf-lp-ui-line"><span>Route Lookup</span><b>State → District → Place</b></div>
-                  <div className="cf-lp-ui-line"><span>Bill Register Search</span><b>Bill No · Mobile · Date</b></div>
-                  <div className="cf-lp-ui-line"><span>Printable Document</span><b>Two-Copy LR PDF</b></div>
-                </div>
-              </div>
-            </div>
-          </div>
+            <article className="cf-lp-highlight-item" data-reveal style={{ '--cf-stagger': 1 } as React.CSSProperties}>
+              <img
+                src={
+                  resolvedTheme === 'light'
+                    ? '/assets/icons/warehouse-dispatch-icon-light.png'
+                    : '/assets/icons/warehouse-dispatch-icon.png'
+                }
+                alt=""
+                aria-hidden="true"
+                className="cf-lp-highlight-img"
+                loading="lazy"
+                decoding="async"
+              />
+              <h3>Organize Warehouse &amp; Dispatch.</h3>
+              <p>Group godown stock by delivery area, print loading lists, and assign trips on Dispatch Runsheets.</p>
+            </article>
 
-          <div className="cf-lp-split">
-            <div className="cf-lp-ui-window">
-              <div className="cf-lp-ui-topbar">
-                <span><b>Godown &amp; Linehaul</b> · Dispatch &amp; Returns</span>
-                <span className="cf-lp-ui-badge">DRS + POD</span>
-              </div>
-              <div className="cf-lp-ui-body">
-                <div className="cf-lp-ui-card">
-                  <span className="cf-lp-ui-card-title">Physical Movement &amp; Bill Control</span>
-                  <div className="cf-lp-ui-line"><span>Godown Staging</span><b>Sorted by Destination Area</b></div>
-                  <div className="cf-lp-ui-line"><span>Dispatch Runsheet</span><b>Vehicle + Driver + Challan PDF</b></div>
-                  <div className="cf-lp-ui-line"><span>Physical Bill Returns</span><b>Returned vs With Driver Check</b></div>
-                  <div className="cf-lp-ui-line"><span>Undelivered Parcels</span><b>Re-queued to Godown</b></div>
-                </div>
-              </div>
-            </div>
-
-            <div className="cf-lp-split-copy">
-              <div className="cf-lp-feature-block">
-                <h3><Warehouse size={16} /> C. Warehouse &amp; Godown</h3>
-                <p>Monitor goods waiting in the godown, filter stock by locality, and prepare printable Loading Lists before loading delivery vehicles.</p>
-              </div>
-              <div className="cf-lp-feature-block">
-                <h3><Truck size={16} /> D. Dispatch Management</h3>
-                <p>Create Dispatch Runsheets (DRS) linking drivers, vehicles, and specific bills with automatic To-Pay collection totals.</p>
-              </div>
-              <div className="cf-lp-feature-block">
-                <h3><ClipboardCheck size={16} /> E. Returns &amp; Reconciliation</h3>
-                <p>Check in physical bills returned by drivers after every trip, record POD remarks, and ensure undelivered goods return cleanly to godown stock.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="cf-lp-mod-grid-3">
-            <div className="cf-lp-mod-card">
-              <div className="cf-lp-mod-icon"><Wallet size={17} /></div>
-              <h3>F. Collections &amp; Outstanding</h3>
-              <p>Track unpaid and partially paid bills (Baaqi), record cash/UPI/bank receipts, and verify driver cash deposits at the Cashier Desk.</p>
-            </div>
-            <div className="cf-lp-mod-card">
-              <div className="cf-lp-mod-icon"><BarChart3 size={17} /></div>
-              <h3>G. Business Analytics</h3>
-              <p>Review freight billed vs collected trends, delivery pipeline distribution, aging receivables, and top customer volume in real time.</p>
-            </div>
-            <div className="cf-lp-mod-card">
-              <div className="cf-lp-mod-icon"><ShieldCheck size={17} /></div>
-              <h3>H. Staff &amp; Access Management</h3>
-              <p>Assign Admin, Booking Clerk, Cashier, and Driver accounts with server-enforced permissions for each operational desk.</p>
-            </div>
+            <article className="cf-lp-highlight-item" data-reveal style={{ '--cf-stagger': 2 } as React.CSSProperties}>
+              <img
+                src={
+                  resolvedTheme === 'light'
+                    ? '/assets/icons/collections-reports-icon-light.png'
+                    : '/assets/icons/collections-reports-icon.png'
+                }
+                alt=""
+                aria-hidden="true"
+                className="cf-lp-highlight-img"
+                loading="lazy"
+                decoding="async"
+              />
+              <h3>Monitor Collections &amp; Reports.</h3>
+              <p>Verify driver cash deposits, track pending Baaqi aging, and review freight recovery trends.</p>
+            </article>
           </div>
         </div>
       </section>
 
-      {/* 5. Interactive Product Showcase */}
-      <section id="showcase" className="cf-lp-section deep">
+      {/* 4. Services Section (Serpentine Hexagonal Layout) */}
+      <section id="services" className="cf-lp-section cf-lp-services-section">
         <div className="cf-lp-container">
-          <div className="cf-lp-sec-head">
-            <span className="cf-lp-eyebrow">PRODUCT SHOWCASE</span>
-            <h2>Designed around the way transport businesses work.</h2>
-            <p>Explore the core operational workspaces built into CargoFlow.</p>
+          <div className="cf-lp-section-head">
+            <h2>Everything your transport business needs.</h2>
+            <p>Dedicated operational desks built for transport offices, godown staff, dispatchers, and cashiers.</p>
           </div>
 
-          <div className="cf-lp-showcase-tabs" role="tablist" aria-label="Product workspace views">
-            {SHOWCASE_VIEWS.map(v => (
+          <div
+            className="cf-lp-serp-wrap"
+            onMouseLeave={() => setActiveWorkflowStep(null)}
+          >
+            {/* Continuous serpentine orange connector for 4x2 desktop layout */}
+            <svg
+              className="cf-lp-serp-svg"
+              viewBox="0 0 1000 336"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M 125 54 L 895 54 Q 960 54 960 168 Q 960 282 895 282 L 125 282"
+                fill="none"
+                stroke="var(--cf-brand-orange)"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+
+            <ol className="cf-lp-serp-grid">
+              {SERVICE_CAPABILITIES.map(item => {
+                const isActive = activeWorkflowStep === item.num;
+                return (
+                  <li
+                    key={item.num}
+                    className={`cf-lp-serp-step step-${item.num} ${isActive ? 'is-active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="cf-lp-serp-trigger"
+                      aria-expanded={isActive}
+                      onMouseEnter={() => setActiveWorkflowStep(item.num)}
+                      onFocus={() => setActiveWorkflowStep(item.num)}
+                      onBlur={() => setActiveWorkflowStep(prev => (prev === item.num ? null : prev))}
+                      onClick={() => setActiveWorkflowStep(prev => (prev === item.num ? null : item.num))}
+                    >
+                      <div className="cf-lp-hex-wrap">
+                        <svg className="cf-lp-hex-svg" viewBox="0 0 100 112" aria-hidden="true">
+                          <polygon
+                            points="50,3 95,28 95,84 50,109 5,84 5,28"
+                            className="cf-lp-hex-poly"
+                          />
+                        </svg>
+                        <FeatureIcon name={item.icon} theme={resolvedTheme} className="cf-lp-serp-icon" />
+                      </div>
+
+                      <div className="cf-lp-serp-meta">
+                        <span className="cf-lp-serp-num">{item.num}</span>
+                        <h3>{item.title}</h3>
+                      </div>
+                    </button>
+
+                    <div className={`cf-lp-serp-desc ${isActive ? 'is-open' : ''}`} role="region" aria-label={item.title}>
+                      <p>{item.desc}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Transport Photography Split Section (White Truck Highway) */}
+      <section className="cf-lp-section cf-lp-editorial-section">
+        <div className="cf-lp-container cf-lp-editorial-split">
+          <div className="cf-lp-editorial-media" data-reveal="image">
+            <img
+              src="/assets/highway-white-truck.jpg"
+              alt="White commercial transport truck travelling along a highway at sunset"
+              className="cf-lp-editorial-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+
+          <div className="cf-lp-editorial-copy" data-reveal>
+            <h2>Built around real transport workflows.</h2>
+            <p>
+              From booking goods to managing dispatch and monitoring collections, CargoFlow helps keep essential business operations organized.
+            </p>
+            <a href="#capabilities" className="cf-lp-editorial-cta">
+              Discover the Platform <ArrowRight size={15} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Product Capabilities Section */}
+      <section id="capabilities" className="cf-lp-section cf-lp-capabilities-section">
+        <div className="cf-lp-container">
+          <div className="cf-lp-section-head" data-reveal>
+            <h2>Your operations. One connected workspace.</h2>
+            <p>
+              {liveStats.is_live
+                ? 'Live summary from your CargoFlow workspace across booking, warehouse, dispatch, and collections.'
+                : 'Preview the structured operational desks inside the CargoFlow application.'}
+            </p>
+          </div>
+
+          <div className="cf-lp-cap-tabs" role="tablist" aria-label="CargoFlow workspace modules" data-reveal>
+            {CAPABILITY_VIEWS.map(v => (
               <button
                 key={v.key}
                 type="button"
                 role="tab"
-                aria-selected={activeShowcase === v.key}
-                className={`cf-lp-sc-tab ${activeShowcase === v.key ? 'active' : ''}`}
-                onClick={() => setActiveShowcase(v.key)}
+                aria-selected={activeCapability === v.key}
+                className={`cf-lp-cap-tab ${activeCapability === v.key ? 'active' : ''}`}
+                onClick={() => setActiveCapability(v.key)}
               >
                 {v.tab}
               </button>
             ))}
           </div>
 
-          <div className="cf-lp-showcase-frame">
-            <div className="cf-lp-sc-info">
-              <h3>{currentShowcase.title}</h3>
-              <p>{currentShowcase.desc}</p>
-              <div className="cf-lp-sc-tags">
-                {currentShowcase.tags.map(t => <span key={t}>{t}</span>)}
+          <div className="cf-lp-cap-panel" data-reveal>
+            <div className="cf-lp-cap-info">
+              <h3>{currentCapability.title}</h3>
+              <p>{currentCapability.desc}</p>
+              <div className="cf-lp-cap-tags">
+                {currentCapability.tags.map(tag => (
+                  <span key={tag}>{tag}</span>
+                ))}
               </div>
               <button type="button" className="cf-lp-btn-primary" onClick={handleOpenWorkspace}>
-                {isAuthenticated ? 'Open Workspace' : 'Sign In to Explore'} <ArrowUpRight size={15} />
+                {isAuthenticated ? 'Open Workspace' : 'Login to Explore'} <ArrowUpRight size={15} />
               </button>
             </div>
 
-            <div className="cf-lp-ui-window">
-              <div className="cf-lp-ui-topbar">
-                <span><b>CargoFlow Workspace</b> / {currentShowcase.tab}</span>
-                <span className="cf-lp-ui-badge">{liveStats.is_live ? 'LIVE' : 'PREVIEW'}</span>
+            <div className="cf-lp-preview-window">
+              <div className="cf-lp-preview-bar">
+                <span>
+                  <b>CargoFlow</b> / {currentCapability.tab}
+                </span>
+                <span className="cf-lp-preview-badge">{liveStats.is_live ? 'LIVE DATA' : 'WORKSPACE VIEW'}</span>
               </div>
-              <div className="cf-lp-ui-body">
-                {activeShowcase === 'overview' && (
-                  <div className="cf-lp-ui-kpis">
-                    <div className="cf-lp-ui-kpi"><small>Total Bookings</small><b>{liveStats.bookings}</b></div>
-                    <div className="cf-lp-ui-kpi"><small>Freight Billed</small><b className="blue">{formatMoney(liveStats.total_freight)}</b></div>
-                    <div className="cf-lp-ui-kpi"><small>Collected</small><b className="green">{formatMoney(liveStats.collected)}</b></div>
-                    <div className="cf-lp-ui-kpi"><small>Outstanding</small><b className="orange">{formatMoney(liveStats.outstanding)}</b></div>
-                  </div>
+
+              <div className="cf-lp-preview-body">
+                {activeCapability === 'overview' && (
+                  <>
+                    <div className="cf-lp-preview-kpis">
+                      <div className="cf-lp-preview-kpi">
+                        <small>Total Bookings</small>
+                        <b>{liveStats.bookings}</b>
+                      </div>
+                      <div className="cf-lp-preview-kpi">
+                        <small>Freight Billed</small>
+                        <b className="blue">{formatMoney(liveStats.total_freight)}</b>
+                      </div>
+                      <div className="cf-lp-preview-kpi">
+                        <small>Collected</small>
+                        <b className="green">{formatMoney(liveStats.collected)}</b>
+                      </div>
+                      <div className="cf-lp-preview-kpi">
+                        <small>Outstanding Baaqi</small>
+                        <b className="orange">{formatMoney(liveStats.outstanding)}</b>
+                      </div>
+                    </div>
+                    <div className="cf-lp-preview-caption">
+                      Overview desk summarizing bookings, freight billing, verified collections, and pending balances.
+                    </div>
+                  </>
                 )}
-                {activeShowcase === 'booking' && (
-                  <div className="cf-lp-ui-card">
-                    <span className="cf-lp-ui-card-title">LR Booking &amp; Bill Preview</span>
-                    <div className="cf-lp-ui-line"><span>Booking Party → Sender → Receiver</span><b>Tracked</b></div>
-                    <div className="cf-lp-ui-line"><span>Goods Line Items</span><b>Packing · Qty × Rate</b></div>
-                    <div className="cf-lp-ui-line"><span>Terms &amp; Payer</span><b>To Pay / Paid / TBB</b></div>
-                    <div className="cf-lp-ui-line"><span>Output</span><b>Bill Register + PDF</b></div>
-                  </div>
+
+                {activeCapability === 'booking' && (
+                  <>
+                    <div className="cf-lp-preview-rows">
+                      <div className="cf-lp-preview-row">
+                        <span>Party Roles</span>
+                        <b>Booking Customer · Sender · Receiver · Payer</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Destination Routing</span>
+                        <b>State → District → Place Lookup</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Freight Calculation</span>
+                        <b>Qty × Rate + Labour + Delivery</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Billing Output</span>
+                        <b>Bill Register + Two-Copy LR PDF</b>
+                      </div>
+                    </div>
+                    <div className="cf-lp-preview-caption">
+                      Counter booking workflow with multi-goods line items and automatic LR bill numbering.
+                    </div>
+                  </>
                 )}
-                {activeShowcase === 'dispatch' && (
-                  <div className="cf-lp-ui-card">
-                    <span className="cf-lp-ui-card-title">Godown &amp; Runsheet Status</span>
-                    <div className="cf-lp-ui-line"><span>Godown Pending Sorting</span><b>{liveStats.in_warehouse} Bills</b></div>
-                    <div className="cf-lp-ui-line"><span>Active Linehaul Dispatches</span><b>{liveStats.active_dispatches} Trips</b></div>
-                    <div className="cf-lp-ui-line"><span>Physical Bills With Driver</span><b>{liveStats.unreturned_bills} Bills</b></div>
-                  </div>
+
+                {activeCapability === 'dispatch' && (
+                  <>
+                    <div className="cf-lp-preview-rows">
+                      <div className="cf-lp-preview-row">
+                        <span>Godown Queue</span>
+                        <b>{liveStats.in_warehouse} Bills Pending Sorting</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Active Dispatches</span>
+                        <b>{liveStats.active_dispatches} Runsheets in Transit</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Physical Bill Returns</span>
+                        <b className="orange">{liveStats.unreturned_bills} Bills With Driver</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Documents</span>
+                        <b>Printable Loading List &amp; Driver DRS</b>
+                      </div>
+                    </div>
+                    <div className="cf-lp-preview-caption">
+                      Warehouse staging and Dispatch Runsheet tracking from godown sorting to bill return.
+                    </div>
+                  </>
                 )}
-                {activeShowcase === 'analytics' && (
-                  <div className="cf-lp-ui-card">
-                    <span className="cf-lp-ui-card-title">Financial &amp; Operational Intelligence</span>
-                    <div className="cf-lp-ui-line"><span>Recovery Rate</span><b>{recoveryRate}%</b></div>
-                    <div className="cf-lp-ui-line"><span>7-Day Billed vs Collected</span><b>Daily Trend</b></div>
-                    <div className="cf-lp-ui-line"><span>Baaqi Aging Windows</span><b>0–7 · 8–15 · 16–30 · 30+</b></div>
-                  </div>
+
+                {activeCapability === 'analytics' && (
+                  <>
+                    <div className="cf-lp-preview-rows">
+                      <div className="cf-lp-preview-row">
+                        <span>Collection Recovery Rate</span>
+                        <b className="green">{recoveryRate}%</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Billed vs Collected</span>
+                        <b>7-Day Trend Comparison</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Baaqi Aging Windows</span>
+                        <b>0–7 · 8–15 · 16–30 · 30+ Days</b>
+                      </div>
+                      <div className="cf-lp-preview-row">
+                        <span>Breakdown Views</span>
+                        <b>Pipeline Stages · Payment Modes · Top Parties</b>
+                      </div>
+                    </div>
+                    <div className="cf-lp-preview-caption">
+                      Built-in financial and operational reporting for transport business owners.
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -575,202 +986,98 @@ export default function LandingPage({
         </div>
       </section>
 
-      {/* 6. Workflow Section */}
-      <section id="solutions" className="cf-lp-section alt">
+      {/* 7. Workflow Section (6 Stages) */}
+      <section id="workflow" className="cf-lp-section cf-lp-workflow-section">
         <div className="cf-lp-container">
-          <div className="cf-lp-sec-head">
-            <span className="cf-lp-eyebrow">OPERATIONAL WORKFLOW</span>
-            <h2>From booking to delivery. Stay in control.</h2>
-            <p>One connected sequence across your booking counter, godown, dispatch desk, and accounts team.</p>
+          <div className="cf-lp-section-head" data-reveal>
+            <h2>From booking to collection.</h2>
+            <p>Every stage of transport operations connected in one clear sequence.</p>
           </div>
 
-          <div className="cf-lp-workflow-grid">
-            {WORKFLOW_STAGES.map(st => (
-              <div className="cf-lp-wf-step" key={st.num}>
-                <span className="cf-lp-wf-num">STAGE {st.num}</span>
-                <h3>{st.title}</h3>
-                <p>{st.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Business Value Section */}
-      <section className="cf-lp-section deep">
-        <div className="cf-lp-container">
-          <div className="cf-lp-sec-head">
-            <span className="cf-lp-eyebrow">OPERATIONAL CLARITY</span>
-            <h2>Less operational confusion. More business visibility.</h2>
-          </div>
-
-          <div className="cf-lp-value-grid">
-            <div className="cf-lp-value-card">
-              <CheckCircle2 size={20} />
-              <div>
-                <h3>Centralized Operations</h3>
-                <p>Keep bookings, billing, godown staging, dispatch runsheets, and collections organized in one application.</p>
-              </div>
-            </div>
-            <div className="cf-lp-value-card">
-              <Wallet size={20} />
-              <div>
-                <h3>Better Financial Visibility</h3>
-                <p>Understand billed freight amounts, verified cash collections, and pending Baaqi balances without manual registers.</p>
-              </div>
-            </div>
-            <div className="cf-lp-value-card">
-              <Truck size={20} />
-              <div>
-                <h3>Organized Shipment Handling</h3>
-                <p>Improve visibility from godown sorting and loading lists through driver dispatch and physical bill return.</p>
-              </div>
-            </div>
-            <div className="cf-lp-value-card">
-              <BarChart3 size={20} />
-              <div>
-                <h3>Informed Decisions</h3>
-                <p>Use built-in business reports to monitor recovery rates, aging receivables, and corridor demand.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Analytics Preview Section */}
-      <section id="analytics" className="cf-lp-section alt">
-        <div className="cf-lp-container">
-          <div className="cf-lp-sec-head">
-            <span className="cf-lp-eyebrow">BUILT-IN ANALYTICS</span>
-            <h2>Operational &amp; financial visibility for business owners.</h2>
-            <p>
-              {liveStats.is_live
-                ? 'Showing live summary metrics from your CargoFlow workspace alongside module previews.'
-                : 'Sample demonstration preview of CargoFlow’s built-in reporting views.'}
-            </p>
-          </div>
-
-          <div className="cf-lp-analytics-grid">
-            <div className="cf-lp-an-card">
-              <div className="cf-lp-an-head">
-                <b>Freight Billed vs Collected</b>
-                <span>{liveStats.is_live ? 'Live Summary' : 'Sample Preview'}</span>
-              </div>
-              <div className="cf-lp-ui-line"><span>Total Freight Billed</span><b>{formatMoney(liveStats.total_freight)}</b></div>
-              <div className="cf-lp-ui-line"><span>Money Collected</span><b style={{ color: 'var(--cf-success)' }}>{formatMoney(liveStats.collected)}</b></div>
-              <div className="cf-lp-ui-line"><span>Recovery Rate</span><b>{recoveryRate}%</b></div>
-            </div>
-
-            <div className="cf-lp-an-card">
-              <div className="cf-lp-an-head">
-                <b>Shipment &amp; Return Pipeline</b>
-                <span>{liveStats.is_live ? 'Live Summary' : 'Sample Preview'}</span>
-              </div>
-              <div className="cf-lp-ui-line"><span>In Godown</span><b>{liveStats.in_warehouse} bills</b></div>
-              <div className="cf-lp-ui-line"><span>Active Dispatches</span><b>{liveStats.active_dispatches} trips</b></div>
-              <div className="cf-lp-ui-line"><span>Physical Bills With Driver</span><b style={{ color: 'var(--cf-brand-orange)' }}>{liveStats.unreturned_bills} bills</b></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 9. Closing CTA */}
-      <section className="cf-lp-cta-section">
-        <div className="cf-lp-container">
-          <div className="cf-lp-cta-box">
-            <div>
-              <h2>Bring your transport operations into one workspace.</h2>
-              <p>Make bookings, billing, dispatch, collections, and reporting easier to manage with CargoFlow.</p>
-            </div>
-            <div className="cf-lp-hero-ctas">
-              <button type="button" className="cf-lp-cta-lg" onClick={handleOpenWorkspace}>
-                Get Started <ArrowUpRight size={16} />
-              </button>
-              <button type="button" className="cf-lp-cta-sec" onClick={() => setLoginOpen(true)}>
-                Login to CargoFlow
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 10. FAQ Accordion */}
-      <section id="faq" className="cf-lp-section deep">
-        <div className="cf-lp-container">
-          <div className="cf-lp-sec-head">
-            <span className="cf-lp-eyebrow">FREQUENTLY ASKED QUESTIONS</span>
-            <h2>Answers about CargoFlow</h2>
-          </div>
-
-          <div className="cf-lp-faq-list">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div className="cf-lp-faq-item" key={idx}>
-                  <button
-                    type="button"
-                    className="cf-lp-faq-btn"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  >
-                    <span>{item.q}</span>
-                    <ChevronDown
-                      size={16}
-                      style={{
-                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 160ms ease',
-                        flexShrink: 0
-                      }}
-                    />
-                  </button>
-                  {isOpen && <div className="cf-lp-faq-ans">{item.a}</div>}
+          <ol className="cf-lp-timeline">
+            {WORKFLOW_STEPS.map((step, idx) => (
+              <li
+                key={step.num}
+                className="cf-lp-timeline-step"
+                data-reveal
+                style={{ '--cf-stagger': idx } as React.CSSProperties}
+              >
+                <div className="cf-lp-timeline-marker">
+                  <span className="cf-lp-timeline-num">{step.num}</span>
                 </div>
-              );
-            })}
+                <div className="cf-lp-timeline-content">
+                  <h3>{step.title}</h3>
+                  <p>{step.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 8. Final Call to Action */}
+      <section className="cf-lp-section cf-lp-cta-section">
+        <div className="cf-lp-container">
+          <div className="cf-lp-cta-banner" data-reveal>
+            <div className="cf-lp-cta-copy">
+              <h2>Bring your transport operations together.</h2>
+              <p>Manage the essential parts of your transport business with CargoFlow.</p>
+            </div>
+            <div className="cf-lp-cta-actions">
+              <button type="button" className="cf-lp-cta-primary" onClick={handleOpenWorkspace}>
+                Open CargoFlow <ArrowUpRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="cf-lp-btn-ghost cf-lp-cta-login"
+                onClick={() => (isAuthenticated ? onEnterApp() : setLoginOpen(true))}
+              >
+                Login
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 11. Footer */}
+      {/* 9. Corporate Footer */}
       <footer className="cf-lp-footer">
         <div className="cf-lp-container">
-          <div className="cf-lp-footer-grid">
-            <div className="cf-lp-footer-col">
-              <img
-                src={resolvedTheme === 'light' ? '/cargoflow-logo.png' : '/cargoflow-logo-sidebar.png'}
-                alt="CargoFlow"
-                className="cf-lp-brand-img"
-                style={{ marginBottom: '10px' }}
-              />
-              <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.55, color: 'var(--cf-text-secondary)' }}>
-                One platform. Complete control over transport operations.
+          <div className="cf-lp-footer-grid" data-reveal>
+            <div className="cf-lp-footer-brand">
+              <img src={footerLogoSrc} alt="CargoFlow" className="cf-lp-brand-img" />
+              <p>
+                Transport Operations Management System for bookings, billing, godown staging, dispatch runsheets, and collections.
               </p>
             </div>
+
             <div className="cf-lp-footer-col">
               <b>Product</b>
-              <a href="#product">Capabilities</a>
-              <a href="#features">Modules</a>
-              <a href="#showcase">Product Showcase</a>
-              <a href="#analytics">Analytics</a>
+              <a href="#about">Overview</a>
+              <a href="#capabilities">Workspace Preview</a>
+              <a href="#workflow">Operational Workflow</a>
             </div>
+
             <div className="cf-lp-footer-col">
-              <b>Operations</b>
-              <a href="#solutions">Booking &amp; Billing</a>
-              <a href="#solutions">Warehouse &amp; Dispatch</a>
-              <a href="#solutions">Returns &amp; Collections</a>
-              <a href="#faq">FAQ</a>
+              <b>Services</b>
+              <a href="#services">Booking &amp; Billing</a>
+              <a href="#services">Warehouse &amp; Dispatch</a>
+              <a href="#services">Bill Returns &amp; Baaqi</a>
+              <a href="#services">Cashier &amp; Reports</a>
             </div>
+
             <div className="cf-lp-footer-col">
               <b>Workspace</b>
               <button type="button" onClick={handleOpenWorkspace}>
-                {isAuthenticated ? 'Open Workspace' : 'Get Started'}
+                {isAuthenticated ? 'Open Workspace' : 'Open CargoFlow'}
               </button>
-              <button type="button" onClick={() => setLoginOpen(true)}>Login to CargoFlow</button>
+              <button type="button" onClick={() => (isAuthenticated ? onEnterApp() : setLoginOpen(true))}>
+                Staff Login
+              </button>
             </div>
           </div>
 
           <div className="cf-lp-footer-bottom">
-            <span>© {new Date().getFullYear()} CargoFlow · Transport Operations Management Software</span>
+            <span>© {new Date().getFullYear()} CargoFlow. Transport Operations Management System.</span>
             <span>Obsidian Graphite &amp; Porcelain Slate</span>
           </div>
         </div>
@@ -785,9 +1092,13 @@ export default function LandingPage({
                 <div className="lp-lm-title" style={{ color: 'var(--cf-text-primary)' }}>
                   <Lock size={16} style={{ color: 'var(--cf-brand-orange)' }} /> Sign in to CargoFlow
                 </div>
-                <p style={{ color: 'var(--cf-text-secondary)' }}>Use your staff account credentials or pick a role below to test.</p>
+                <p style={{ color: 'var(--cf-text-secondary)' }}>
+                  Use your staff account credentials or pick a role below to test.
+                </p>
               </div>
-              <button className="modal-close" onClick={() => setLoginOpen(false)}><X size={18} /></button>
+              <button className="modal-close" onClick={() => setLoginOpen(false)} aria-label="Close login modal">
+                <X size={18} />
+              </button>
             </div>
 
             <div className="lp-quick-role-pills">
@@ -801,7 +1112,11 @@ export default function LandingPage({
                     color: email === acc.email ? 'var(--cf-text-on-accent)' : 'var(--cf-text-secondary)',
                     borderColor: email === acc.email ? 'var(--cf-brand-orange)' : 'var(--cf-border-default)'
                   }}
-                  onClick={() => { setEmail(acc.email); setPassword(acc.pass); setAuthError(''); }}
+                  onClick={() => {
+                    setEmail(acc.email);
+                    setPassword(acc.pass);
+                    setAuthError('');
+                  }}
                 >
                   {acc.label}
                 </button>
@@ -840,7 +1155,12 @@ export default function LandingPage({
                   }}
                 />
               </label>
-              <button type="submit" className="cf-lp-cta-lg" style={{ width: '100%', justifyContent: 'center', marginTop: '6px' }} disabled={authLoading}>
+              <button
+                type="submit"
+                className="cf-lp-cta-primary"
+                style={{ width: '100%', justifyContent: 'center', marginTop: '6px' }}
+                disabled={authLoading}
+              >
                 {authLoading ? 'Signing in...' : 'Sign In & Open Workspace'} <ArrowRight size={15} />
               </button>
             </form>
